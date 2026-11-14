@@ -214,35 +214,39 @@ public class MusicManager {
         var snapshot = queue.snapshot();
         var entry = snapshot.current();
         if (entry == null || shuttingDown) return;
-        var previousPreparation = pendingPreparation;
-        pendingPreparation = null;
-        selectionNeedsPreparation = true;
-        queueLoading = true;
-        musicPlayer.setPlaying(false);
-        Music local = musics.stream().filter(m -> entry.track().remote() ? m.getTrack().sameSong(entry.track())
-            : m.getAudio().getName().equals(entry.filename())).findFirst().orElse(null);
-        java.util.function.Consumer<Music> complete = music -> {
-            if (!queue.current(snapshot.generation()) || shuttingDown) return;
+        try (var previousPreparation = pendingPreparation) {
             pendingPreparation = null;
-            queueLoading = false; selectionNeedsPreparation = false;
-            setCurrentMusic(music); play(); ready.accept(music);
-        };
-        try {
+            selectionNeedsPreparation = true;
+            queueLoading = true;
+            musicPlayer.setPlaying(false);
+            Music local = musics.stream().filter(m -> entry.track().remote() ? m.getTrack().sameSong(entry.track())
+                : m.getAudio().getName().equals(entry.filename())).findFirst().orElse(null);
+            java.util.function.Consumer<Music> complete = music -> {
+                if (!queue.current(snapshot.generation()) || shuttingDown) return;
+                pendingPreparation = null;
+                queueLoading = false;
+                selectionNeedsPreparation = false;
+                setCurrentMusic(music);
+                play();
+                ready.accept(music);
+            };
             if (local != null) complete.accept(local);
-            else if (!entry.track().remote()) { queueLoading = false; failure.accept(new MusicError("music.error.file")); }
-            else {
+            else if (!entry.track().remote()) {
+                queueLoading = false;
+                failure.accept(new MusicError("music.error.file"));
+            } else {
                 var subscription = service.prepare(entry.track(), quality == null ? playbackQualities.getOrDefault(entry.track().provider(),
                     service.defaultQuality(entry.track())) : quality, complete, error -> {
                     if (!queue.current(snapshot.generation()) || shuttingDown) return;
-                    pendingPreparation = null; queueLoading = false; failure.accept(error);
+                    pendingPreparation = null;
+                    queueLoading = false;
+                    failure.accept(error);
                 });
                 if (queueLoading && queue.current(snapshot.generation())) pendingPreparation = subscription;
                 else subscription.close();
             }
-        } finally {
-            // Join the new selection first: identical queue occurrences can share the existing transfer.
-            if (previousPreparation != null) previousPreparation.close();
         }
+        // Join the new selection first: identical queue occurrences can share the existing transfer.
     }
     private void cancelQueuedPreparation() {
         var subscription = pendingPreparation; pendingPreparation = null;
