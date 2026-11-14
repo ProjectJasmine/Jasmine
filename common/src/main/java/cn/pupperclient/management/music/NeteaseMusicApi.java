@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** One API origin for search, metadata, audio URLs and account favorites. */
 public final class NeteaseMusicApi {
-    public static final URI DEFAULT_ORIGIN = URI.create("https://zm.wwoyun.cn/");
+    public static final URI DEFAULT_ORIGIN = URI.create("https://ncme.zhenxin.me/");
     public record SearchResult(List<MusicTrack> tracks, int total, int offset) { }
     public record AudioSource(URI uri, String extension, int fee, long previewMillis) { }
     public record Lyrics(String original, String translated) { }
