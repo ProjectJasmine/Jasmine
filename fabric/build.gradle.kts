@@ -28,8 +28,13 @@ loom {
     injectAccessWidener(jarTask)
     runs {
         named("client") {
-            runDir = "../run/fabric"
-            vmArgs("-Xms512M", "-Xmx4G", "-XX:HeapBaseMinAddress=34g", "--enable-native-access=ALL-UNNAMED")
+            runDirectory = file("../run/fabric")
+            jvmArguments.addAll(
+                "-Xms512M",
+                "-Xmx4G",
+                "-XX:HeapBaseMinAddress=34g",
+                "--enable-native-access=ALL-UNNAMED"
+            )
         }
     }
 }
@@ -49,7 +54,7 @@ dependencies {
     implementation(libs.architectury.fabric)
     // ViaFabricPlus is optional: the provider reaches it by reflection, so nothing here
     // compiles against it. Uncomment to test protocol translation in the dev runtime.
-    // runtimeOnly(libs.viafabricplus)
+    runtimeOnly(libs.viafabricplus)
     runtimeOnly(libs.sodium)
     runtimeOnly(libs.iris)
     runtimeOnly(libs.lithium)
