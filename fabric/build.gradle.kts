@@ -111,7 +111,7 @@ modrinth {
     token.set(providers.environmentVariable("MODRINTH_TOKEN"))
     projectId.set(rootProject.property("modrinth_project_id") as String)
     versionNumber.set("${project.version}-$loader")
-    versionName.set("Pupper Client $modVersion for Minecraft $minecraftVersion ($loader)")
+    versionName.set("Jasmine Client $modVersion for Minecraft $minecraftVersion ($loader)")
     versionType.set(releaseType)
     if (releaseArtifact.isPresent) {
         uploadFile.set(releaseArtifact.map { file(it) })
