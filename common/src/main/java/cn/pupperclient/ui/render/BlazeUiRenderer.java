@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -61,17 +61,17 @@ public final class BlazeUiRenderer implements AutoCloseable {
         long layerBytes = layerPool.stream().mapToLong(t -> (long) t.texture.getWidth(0) * t.texture.getHeight(0) * 4).sum();
         if (layerPool.size() > 48 || layerBytes > 128L * 1024 * 1024) { layerPool.forEach(UiTexture::close); layerPool.clear(); }
         if (ui == null || ui.texture.getWidth(0) != width || ui.texture.getHeight(0) != height) {
-            if (ui != null) ui.close(); ui = new UiTexture("Pupper Client UI", width, height, GpuFormat.RGBA8_UNORM);
+            if (ui != null) ui.close(); ui = new UiTexture("Jasmine Client UI", width, height, GpuFormat.RGBA8_UNORM);
         }
         if (white == null) {
-            white = new UiTexture("Pupper Client UI white", 1, 1, GpuFormat.RGBA8_UNORM);
+            white = new UiTexture("Jasmine Client UI white", 1, 1, GpuFormat.RGBA8_UNORM);
             RenderSystem.getDevice().createCommandEncoder().clearColorTexture(white.texture, new Vector4f(1));
         }
         sceneReady = glass;
         if (glass) {
             GpuFormat format = destination.texture().getFormat();
             if (scene == null || scene.texture.getFormat() != format || scene.texture.getWidth(0) != width || scene.texture.getHeight(0) != height) {
-                if (scene != null) scene.close(); scene = new UiTexture("Pupper Client UI scene", width, height, format);
+                if (scene != null) scene.close(); scene = new UiTexture("Jasmine Client UI scene", width, height, format);
             }
             // MainRenderTarget has COPY_SRC; no native texture handles or framebuffer wrappers.
             RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(destination.texture(), scene.texture,
@@ -141,7 +141,7 @@ public final class BlazeUiRenderer implements AutoCloseable {
                 uniformBlock.slice((long) i * uniformStride, uniformSize)));
             vertexOffset += draw.size;
         }
-        try (var pass = encoder.createRenderPass(() -> "Pupper Client UI geometry", target.view, Optional.of(color(clearColor)))) {
+        try (var pass = encoder.createRenderPass(() -> "Jasmine Client UI geometry", target.view, Optional.of(color(clearColor)))) {
             pass.setPipeline(PIPELINE);
             var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
             pass.bindTexture("Scene", sceneReady ? scene.view : white.view, sampler);
@@ -196,7 +196,7 @@ public final class BlazeUiRenderer implements AutoCloseable {
         // composite samples only the original bounds, preserving group clipping/origin.
         w = ((w + 63) / 64) * 64; h = ((h + 63) / 64) * 64;
         for (var layer : layerPool) if (!usedLayers.contains(layer) && layer.texture.getWidth(0) == w && layer.texture.getHeight(0) == h) { usedLayers.add(layer); return layer; }
-        var layer = new UiTexture("Pupper Client UI opacity group", w, h, GpuFormat.RGBA8_UNORM); layerPool.add(layer); usedLayers.add(layer); return layer;
+        var layer = new UiTexture("Jasmine Client UI opacity group", w, h, GpuFormat.RGBA8_UNORM); layerPool.add(layer); usedLayers.add(layer); return layer;
     }
     private static void composite(GpuTextureView destination, GpuTextureView ui) {
         var pipeline = COMPOSITE.computeIfAbsent(destination.texture().getFormat(), format -> RenderPipeline.builder()
@@ -206,7 +206,7 @@ public final class BlazeUiRenderer implements AutoCloseable {
                 .withBindGroupLayout(BindGroupLayout.builder().withSampler("UiTexture").build())
                 .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA), format, ColorTargetState.WRITE_ALL))
                 .withDepthStencilState(Optional.empty()).withCull(false).build());
-        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Pupper Client UI composite", destination, Optional.empty())) {
+        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Jasmine Client UI composite", destination, Optional.empty())) {
             pass.setPipeline(pipeline); pass.bindTexture("UiTexture", ui, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)); pass.draw(3, 1, 0, 0);
         }
     }

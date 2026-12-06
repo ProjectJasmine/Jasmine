@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -142,7 +142,7 @@ public class KeyConfig extends Config {
         if (modManager == null) return "ModManager not available";
 
         StringBuilder sb = new StringBuilder();
-        sb.append("=== Pupper Client Keybind Configuration ===\n");
+        sb.append("=== Jasmine Client Keybind Configuration ===\n");
         sb.append("Generated: ").append(new java.util.Date()).append("\n\n");
 
         // 模组按键

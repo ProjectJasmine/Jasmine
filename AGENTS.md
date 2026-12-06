@@ -1,4 +1,4 @@
-# Pupper Client AI Agent Guide
+# Jasmine Client AI Agent Guide
 
 You are working in a codebase you did not design. Read before you write.
 

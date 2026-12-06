@@ -205,7 +205,7 @@ public final class BlazeUiCanvas implements UiCanvas {
         float w = texture.getWidth(0), h = texture.getHeight(0);
         quad(imageDraw(texture, 0, true, sampling), dst,
                 Rect.makeLTRB(src.getLeft() / w, src.getTop() / h, src.getRight() / w, src.getBottom() / h),
-                (Math.round(Math.max(0, Math.min(1, alpha)) * 255) << 24) | 0xFFFFFF);
+                (Math.round(Math.clamp(alpha, 0, 1) * 255) << 24) | 0xFFFFFF);
     }
     @Override public void drawBlurredImage(Image image, Rect dst, float radius) {
         var sprite = assets.image(image); image(sprite.texture().view, dst, sprite.uv(), -1, radius, false);

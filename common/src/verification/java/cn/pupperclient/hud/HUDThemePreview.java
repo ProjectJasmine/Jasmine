@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -143,7 +143,7 @@ public final class HUDThemePreview {
         rect(canvas, left, 180, 180, 56, HUDTokens.RADIUS, c.surface());
         rect(canvas, left + 8, 192, 32, 32, 8, c.accentContainer());
         solidText(canvas, Icon.PERSON, left + 18, 202, c.onAccentContainer(), HUDTokens.icon());
-        text(canvas, "Pupper Client", left + 48, 190, c.text(), HUDTokens.title());
+        text(canvas, "Jasmine Client", left + 48, 190, c.text(), HUDTokens.title());
         text(canvas, "4.0 / 20.0 HP", left + 48, 205, c.danger(), HUDTokens.label());
         rect(canvas, left + 48, 222, 124, 5, 2.5f, c.track());
         rect(canvas, left + 48, 222, 24.8f, 5, 2.5f, c.danger());
@@ -157,12 +157,12 @@ public final class HUDThemePreview {
         rect(canvas, left + 8, 258, 36, 36, 8, c.accentContainer());
         solidText(canvas, Icon.MUSIC_NOTE, left + 20, 270, c.onAccentContainer(), HUDTokens.icon());
         text(canvas, "夜空中的旋律", left + 56, 258, c.text(), HUDTokens.title());
-        text(canvas, "Pupper Client Radio", left + 56, 274, c.secondaryText(), HUDTokens.label());
+        text(canvas, "Jasmine Client Radio", left + 56, 274, c.secondaryText(), HUDTokens.label());
         rect(canvas, left + 56, 292, 198, 3, 1.5f, c.track());
         rect(canvas, left + 56, 292, 92, 3, 1.5f, c.accent());
 
         rect(canvas, left, 316, 264, 68, HUDTokens.RADIUS, c.surface());
-        text(canvas, "Pupper Client", left + 8, 326, c.text(), HUDTokens.title());
+        text(canvas, "Jasmine Client", left + 8, 326, c.text(), HUDTokens.title());
         text(canvas, "Player · 单人游戏 · 144 FPS", left + 8, 342, c.secondaryText(), HUDTokens.label());
         rect(canvas, left + 4, 358, 256, 22, 7, c.raised());
         text(canvas, Icon.CHECK, left + 10, 363, c.accent(), HUDTokens.icon());

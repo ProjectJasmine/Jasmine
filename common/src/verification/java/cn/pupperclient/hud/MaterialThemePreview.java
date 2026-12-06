@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -153,7 +153,7 @@ public final class MaterialThemePreview {
     }
 
     static void drawSpecimen() {
-        text("Pupper Client · Material 控件样张", 28, 24, new Color(0x1e2b36), 28);
+        text("Jasmine Client · Material 控件样张", 28, 24, new Color(0x1e2b36), 28);
         text("直接调用游戏控件的绘制函数 · 真实逻辑尺寸 · 45% 默认背景不透明度", 30, 66, new Color(0x4c5e6b), 13);
         column(24, 108, false);
         column(552, 108, true);

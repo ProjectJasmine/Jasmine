@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,11 +24,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 public class ChatUtils {
-    private static final String PREFIX = "§7[§bPupper Client§7] ";
-    private static final String PREFIX_FORMATTED = ChatFormatting.GRAY + "[" + ChatFormatting.AQUA + "Pupper Client" + ChatFormatting.GRAY + "] ";
+    private static final String PREFIX = "§7[§bJasmine Client§7] ";
+    private static final String PREFIX_FORMATTED = ChatFormatting.GRAY + "[" + ChatFormatting.AQUA + "Jasmine Client" + ChatFormatting.GRAY + "] ";
     private static final Component PREFIX_TEXT = Component.literal("[")
         .withStyle(ChatFormatting.GRAY)
-        .append(Component.literal("Pupper Client").withStyle(ChatFormatting.AQUA))
+        .append(Component.literal("Jasmine Client").withStyle(ChatFormatting.AQUA))
         .append(Component.literal("] ").withStyle(ChatFormatting.GRAY));
 
 

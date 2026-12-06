@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -38,7 +38,7 @@ public final class MediaSession implements AutoCloseable {
     }
     public MediaSession(long window, Supplier<WindowsSmtc.Snapshot> state, IntConsumer action, DoubleConsumer seek) {
         if (window == 0 || !supported()) { worker = null; return; }
-        worker = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("Pupper Client SMTC").factory());
+        worker = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("Jasmine Client SMTC").factory());
         worker.scheduleWithFixedDelay(() -> {
             if (closed || failed) return;
             try {

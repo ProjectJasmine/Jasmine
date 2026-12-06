@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -47,7 +47,7 @@ public final class GlassGpuBenchmark {
                                 float[] p = i<PANELS.length?PANELS[i]:new float[]{980,570,600,400};
                                 if(glass) canvas.drawGlass(p[0],p[1],p[2],p[3],16,1.5f,1.75f);
                                 canvas.drawRRect(RRect.makeXYWH(p[0],p[1],p[2],p[3],16),tint);
-                                for(int row=0;row<(i==0?24:2);row++) canvas.drawString("Pupper Client 144 FPS",p[0]+10,p[1]+24+row*24,font,text);
+                                for(int row=0;row<(i==0?24:2);row++) canvas.drawString("Jasmine Client 144 FPS",p[0]+10,p[1]+24+row*24,font,text);
                             }
                         }, glass);
                         long elapsed = System.nanoTime()-start;

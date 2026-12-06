@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -37,7 +37,7 @@ import cn.pupperclient.utils.language.I18n;
 public class DynamicIsland extends HUDMod {
     private static boolean configLoading;
     private final StringSetting name = new StringSetting("mod.DynamicIsland.customname",
-        "mod.DynamicIsland.customname.description", Icon.FLIGHT_LAND, this, "Pupper Client");
+        "mod.DynamicIsland.customname.description", Icon.FLIGHT_LAND, this, "Jasmine Client");
     private final List<Notice> notices = new ArrayList<>();
     private final HUDMotion motion = new HUDMotion();
     private HUDMotion.Spring widthMotion = new HUDMotion.Spring(120);

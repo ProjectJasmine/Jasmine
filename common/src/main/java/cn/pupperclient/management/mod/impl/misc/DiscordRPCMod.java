@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -52,7 +52,7 @@ public class DiscordRPCMod extends Mod {
 
                 RichPresence.Builder builder = new RichPresence.Builder();
 
-                builder.setState("Playing Pupper Client " + PupperClient.getInstance().getClientVersion())
+                builder.setState("Playing Jasmine Client " + PupperClient.getInstance().getClientVersion())
                         .setStartTimestamp(OffsetDateTime.now().toEpochSecond()).setLargeImage("icon")
                         .setActivityType(ActivityType.Playing);
 

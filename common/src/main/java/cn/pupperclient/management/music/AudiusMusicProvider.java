@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -134,7 +134,7 @@ public final class AudiusMusicProvider implements MusicProvider {
     }
 
     private URI endpoint(String path) {
-        return base.resolve(path + (path.contains("?") ? "&" : "?") + "app_name=Pupper%20Client");
+        return base.resolve(path + (path.contains("?") ? "&" : "?") + "app_name=Jasmine%20Client");
     }
     private static String encode(String text) { return URLEncoder.encode(text, StandardCharsets.UTF_8); }
     private static void validId(String id) throws MusicError {

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,7 +26,7 @@ import cn.pupperclient.platform.ProtocolSnapshot;
  *
  * <p>The integration is optional, so this class never links against the mod: it looks
  * the API up by name and falls back to the native protocol whenever the mod is absent,
- * not yet initialised, or answers with something unexpected. That keeps Pupper Client
+ * not yet initialised, or answers with something unexpected. That keeps Jasmine Client
  * loadable without ViaFabricPlus while still using it when present.
  */
 public final class FabricProtocolProvider implements ProtocolAccess.Provider {

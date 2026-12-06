@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -290,7 +290,7 @@ public final class ItemRenderChecks {
         buffer.requireCall(type, "canConsolidateConsecutiveGeometry", "()Z");
         buffer.requireCall("net/minecraft/client/renderer/StagedVertexBuffer", "getVertexBuilder",
                 "(Lnet/minecraft/client/renderer/StagedVertexBuffer$Draw;)L" + vertex + ";");
-        // Sodium and Pupper Client must keep using the same pose-normal contract and vertex format.
+        // Sodium and Jasmine Client must keep using the same pose-normal contract and vertex format.
         MethodInfo sodium = read("net/caffeinemc/mods/sodium/client/render/immediate/model/BakedModelEncoder")
                 .method("writeQuadVertices", "(Lnet/caffeinemc/mods/sodium/api/vertex/buffer/VertexBufferWriter;"
                         + "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/caffeinemc/mods/sodium/client/model/quad/BakedQuadView;"

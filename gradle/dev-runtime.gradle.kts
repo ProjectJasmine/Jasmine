@@ -136,7 +136,7 @@ val snapshotRuntime: (Task) -> DevelopmentSnapshot = { runTask ->
         .associateTo(LinkedHashMap<String, Any>()) { (key, value) -> key to rewrite(value.toString()) }
     setLoomRunValue(run, "getInternalEnvironmentVars", launchEnvironment)
     run.environment.keys.toList().forEach { key -> run.environment(key, rewrite(run.environment[key].toString())) }
-    logger.lifecycle("[Pupper Client] Isolated development runtime: ${root.relativize(sessionRoot)}")
+    logger.lifecycle("[Jasmine Client] Isolated development runtime: ${root.relativize(sessionRoot)}")
     DevelopmentSnapshot(session, replacements)
 }
 
@@ -187,6 +187,6 @@ tasks.register("verifyDevRuntimeSnapshot") {
                         || it.toString().contains(original.replace('\\', '/'))) })
                 throw GradleException("Mutable development launch input retained: ${original}")
         }
-        logger.lifecycle("[Pupper Client] Verified ${snapshot.replacements.size} isolated development outputs for ${project.name}.")
+        logger.lifecycle("[Jasmine Client] Verified ${snapshot.replacements.size} isolated development outputs for ${project.name}.")
     }
 }
