@@ -7,9 +7,10 @@ if (project.name != "common") {
 }
 
 dependencies {
-    // Every native dependency ships for both supported desktop platforms; a release JAR that
-    // carries only one of them fails at Skia's first native call on the other.
-    listOf("caffeine", "humbleui-types", "skija-windows", "skija-linux", "skija-shared",
+    // Every native dependency ships for all supported desktop platforms; a release JAR that
+    // carries only some of them fails at Skia's first native call on the others.
+    listOf("caffeine", "humbleui-types", "skija-shared", "skija-windows", "skija-linux",
+        "skija-macos-x64", "skija-macos-arm64",
         "junixsocket-common", "junixsocket-native-common",
         "java-websocket", "mp3agic", "mp3spi", "tritonus-share", "jaudiotagger", "jlayer-google",
         "mcping", "reflect", "lwjgl-nfd").forEach {

@@ -41,7 +41,7 @@ public final class MaterialTheme {
 
     /** Multiply existing alpha rather than making translucent state layers opaque. */
     public static Color alpha(Color color, float amount) {
-        float safe = Float.isFinite(amount) ? Math.max(0, Math.min(1, amount)) : DEFAULT_OPACITY;
+        float safe = Float.isFinite(amount) ? Math.clamp(amount, 0, 1) : DEFAULT_OPACITY;
         return new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.round(color.getAlpha() * safe));
     }
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -42,7 +42,7 @@ public final class WindowsSmtcChecks {
         var destroy = Linker.nativeLinker().downcallHandle(user32.findOrThrow("DestroyWindow"), FunctionDescriptor.of(JAVA_INT, ADDRESS));
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment name = arena.allocateFrom("STATIC", StandardCharsets.UTF_16LE);
-            MemorySegment title = arena.allocateFrom("Pupper Client SMTC verification", StandardCharsets.UTF_16LE);
+            MemorySegment title = arena.allocateFrom("Jasmine Client SMTC verification", StandardCharsets.UTF_16LE);
             MemorySegment window = (MemorySegment) create.invokeWithArguments(0, name, title, 0, 0, 0, 64, 64,
                 MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL);
             require(window.address() != 0, "Hidden top-level window not created");
@@ -54,11 +54,11 @@ public final class WindowsSmtcChecks {
             try {
             try (WindowsSmtc smtc = new WindowsSmtc(window.address(), actions::add)) {
                 WinRt.Com controls = field(smtc, "controls"), music = field(smtc, "music"), album = field(smtc, "music2");
-                smtc.publish(new WindowsSmtc.Snapshot("fixture:1", "原生测试 ♪", "Pupper Client", "FFM fixture", cover.toUri().toString(),
+                smtc.publish(new WindowsSmtc.Snapshot("fixture:1", "原生测试 ♪", "Jasmine Client", "FFM fixture", cover.toUri().toString(),
                     true, true, true, 12.5f, 120));
                 require(readInt(controls, 6) == 3, "Playing status did not reach WinRT");
                 require(readText(music, 6).equals("原生测试 ♪"), "Unicode title did not reach WinRT");
-                require(readText(music, 10).equals("Pupper Client"), "Artist did not reach WinRT");
+                require(readText(music, 10).equals("Jasmine Client"), "Artist did not reach WinRT");
                 require(readText(album, 6).equals("FFM fixture"), "Album did not reach WinRT");
                 try (WinRt.Com thumbnail = field(smtc, "updater").output(10, new MemoryLayout[0]);
                      WinRt.Com read = thumbnail.output(6, new MemoryLayout[0]);

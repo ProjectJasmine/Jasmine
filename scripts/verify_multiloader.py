@@ -23,6 +23,7 @@ SMOKE_PACKAGE = "cn/pupperclient/smoke/"
 SMOKE_MIXINS = "pupper-smoke.mixins.json"
 REQUIRED_LIBRARIES = (
     "caffeine", "types", "skija-shared", "skija-windows-x64", "skija-linux-x64",
+    "skija-macos-x64", "skija-macos-arm64",
     "junixsocket-common", "junixsocket-native-common",
     "Java-WebSocket", "mp3agic", "mp3spi", "jaudiotagger", "jlayer",
     "tritonus-share", "MCPing", "Reflect", "lwjgl-nfd",
@@ -44,6 +45,8 @@ REQUIRED_LIBRARY_NATIVES = {
     # platform the client claims to support has to ship its own module.
     "skija-windows-x64": (("io/github/humbleui/skija/windows/x64/", "skija.dll"),),
     "skija-linux-x64": (("io/github/humbleui/skija/linux/x64/", "libskija.so"),),
+    "skija-macos-x64": (("io/github/humbleui/skija/macos/x64/", "libskija.dylib"),),
+    "skija-macos-arm64": (("io/github/humbleui/skija/macos/arm64/", "libskija.dylib"),),
 }
 NFD_NATIVE_PATHS = (
     "windows/x64/org/lwjgl/nfd/lwjgl_nfd.dll",
@@ -403,8 +406,8 @@ def main() -> int:
                  if "=" in line and not line.lstrip().startswith("#"))
     version = props["mod_version"].strip() + "+mc" + props["minecraft_version"].strip()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fabric-jar", type=Path, default=root / f"build/libs/PupperClient-Fabric-{version}.jar")
-    parser.add_argument("--neoforge-jar", type=Path, default=root / f"build/libs/PupperClient-NeoForge-{version}.jar")
+    parser.add_argument("--fabric-jar", type=Path, default=root / f"build/libs/JasmineClient-Fabric-{version}.jar")
+    parser.add_argument("--neoforge-jar", type=Path, default=root / f"build/libs/JasmineClient-NeoForge-{version}.jar")
     parser.add_argument("--classtweaker", type=Path, default=root / "common/src/main/resources/pupper.classtweaker")
     parser.add_argument("--version", default=version)
     parser.add_argument("--fabric-sources", type=Path)
