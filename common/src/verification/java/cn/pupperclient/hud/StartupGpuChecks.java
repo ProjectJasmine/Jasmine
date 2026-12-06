@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -49,7 +49,7 @@ public final class StartupGpuChecks {
             var backend = new GlBackend();
             backend.setWindowHints();
             glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-            window = glfwCreateWindow(128, 128, "Pupper Client startup GPU checks", 0, 0);
+            window = glfwCreateWindow(128, 128, "Jasmine Client startup GPU checks", 0, 0);
             require(window != 0, "Unable to create hidden OpenGL context");
             RenderSystem.initRenderThread();
             var device = backend.createDevice(window, (id, type) -> null,

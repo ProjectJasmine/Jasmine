@@ -1,6 +1,8 @@
-# Pupper Client
+# Jasmine Client
 
 A better, faster Minecraft client.
+
+Source: <https://github.com/ProjectJasmine/Jasmine>
 
 ## Features
 - Optimized rendering and performance
@@ -10,11 +12,14 @@ A better, faster Minecraft client.
 
 ## Requirements
 - Minecraft 26.2 on Java 25
+- Windows x64, Linux x64, macOS x64 or macOS Apple silicon
 - Fabric Loader 0.19.5+ or NeoForge 26.2.0.88+
 - Architectury API 21.1.11+
 - Fabric only: Fabric API and ViaFabricPlus
 
 NeoForge uses Minecraft's native protocol; ViaFabricPlus translation is Fabric-only.
+Windows media controls are Windows-only; on other platforms music plays normally
+without system media integration.
 
 ## Install
 Put the matching JAR from [Modrinth](https://modrinth.com/mod/pupper-client) into `mods`, together with
@@ -32,7 +37,7 @@ Maintainers publish by bumping `mod_version` and pushing to `architectury/<minec
 Open an issue before larger contributions.
 
 ## License
-Pupper Client is licensed under the GNU General Public License, version 3 or later
+Jasmine Client is licensed under the GNU General Public License, version 3 or later
 (GPL-3.0-or-later) — see [LICENSE](LICENSE). Portions derived from Soar Client (MIT)
 are attributed in [NOTICE](NOTICE); third-party components are listed in
 [THIRD-PARTY.md](THIRD-PARTY.md).

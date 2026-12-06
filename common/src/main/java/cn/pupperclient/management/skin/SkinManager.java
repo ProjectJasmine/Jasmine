@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -97,7 +97,7 @@ public class SkinManager implements Closeable {
     private void registerSkin(String id, NativeImage image) {
         DynamicTexture texture;
         try {
-            texture = new DynamicTexture(() -> "Pupper Client skin texture", image);
+            texture = new DynamicTexture(() -> "Jasmine Client skin texture", image);
         } catch (RuntimeException e) {
             image.close();
             PupperLogger.error("SkinManager", "Failed to create skin texture", e);

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,6 +33,7 @@ import cn.pupperclient.ui.theme.MaterialTheme;
 import cn.pupperclient.ui.theme.MaterialControls;
 import cn.pupperclient.utils.language.I18n;
 import cn.pupperclient.utils.mouse.MouseUtils;
+import cn.pupperclient.utils.system.PlatformKeys;
 
 public class SearchBar extends Component {
 
@@ -127,7 +128,7 @@ public class SearchBar extends Component {
     @Override
     public void keyPressed(int keyCode, int scanCode, int modifiers) {
 
-        if (modifiers == GLFW.GLFW_MOD_CONTROL && keyCode == GLFW.GLFW_KEY_F && !isFocused()) {
+        if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_F && !isFocused()) {
 
             if (getText().isEmpty()) {
                 hintTextAnimation = new EaseStandard(Duration.MEDIUM_1, hintTextAnimation.getValue(), 0);

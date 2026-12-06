@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -131,7 +131,7 @@ public final class SkiaInteropGpuChecks {
                     target.clear(0, 0, 0, 0);
                     renderer.draw(target.view, canvas -> {
                         canvas.drawImageRect(image, Rect.makeXYWH(90, 6, 24, 24));
-                        canvas.drawString("Pupper 音乐", 8, 50, font, paint.setColor(-1));
+                        canvas.drawString("Jasmine 音乐", 8, 50, font, paint.setColor(-1));
                     }, false);
                     target.pixel(100, 10, 255, 0, 0, 255, "CPU image top orientation");
                     target.pixel(100, 27, 0, 0, 255, 255, "CPU image bottom orientation");
@@ -142,7 +142,7 @@ public final class SkiaInteropGpuChecks {
                     target.clear(0, 0, 0, 0);
                     renderer.draw(target.view, canvas -> {
                         canvas.drawImageRect(image, Rect.makeXYWH(90, 6, 24, 24));
-                        canvas.drawString("Pupper 音乐", 8, 50, font, paint.setColor(-1));
+                        canvas.drawString("Jasmine 音乐", 8, 50, font, paint.setColor(-1));
                     }, false);
                     require(renderer.assetRasterizations() == rasterizations, "Unchanged text/artwork was rerasterized");
                     require(Arrays.equals(first, target.read()), "Cached frame differs");

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,7 +32,7 @@ import cn.pupperclient.skia.font.Icon;
 public class WatermarkMod extends HUDMod {
     private static WatermarkMod instance;
     private final StringSetting textSetting = new StringSetting("setting.text",
-        "setting.text.description", Icon.TEXT_FIELDS, this, "Pupper Client");
+        "setting.text.description", Icon.TEXT_FIELDS, this, "Jasmine Client");
     private final BooleanSetting showLogoSetting = new BooleanSetting("setting.showLogo",
         "setting.showLogo.description", Icon.IMAGE, this, true);
     private final HUDMotion motion = new HUDMotion();

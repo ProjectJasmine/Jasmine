@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -110,7 +110,7 @@ public abstract class MixinMinecraftClient implements IMixinMinecraftClient {
         try {
             PupperClient.getInstance().start();
         } catch (IOException failure) {
-            throw new IllegalStateException("Pupper Client failed to start", failure);
+            throw new IllegalStateException("Jasmine Client failed to start", failure);
         }
     }
 

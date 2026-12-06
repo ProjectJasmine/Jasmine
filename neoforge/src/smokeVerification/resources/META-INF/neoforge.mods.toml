@@ -5,7 +5,7 @@ license="MIT"
 [[mods]]
 modId="pupper_smoke"
 version="1.0.0"
-displayName="Pupper Startup Smoke Verification"
+displayName="Jasmine Startup Smoke Verification"
 
 [[mixins]]
 config="pupper-smoke.mixins.json"

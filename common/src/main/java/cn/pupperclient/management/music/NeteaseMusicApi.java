@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -62,7 +62,7 @@ public final class NeteaseMusicApi {
     private static final HttpClient PUBLIC_CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
         .followRedirects(HttpClient.Redirect.NORMAL).build();
     private static final ScheduledExecutorService TIMEOUTS = Executors.newSingleThreadScheduledExecutor(
-        Thread.ofPlatform().daemon().name("Pupper Client music API timeout").factory());
+        Thread.ofPlatform().daemon().name("Jasmine Client music API timeout").factory());
     private final MusicApiConfiguration configuration;
     private final Map<String, URI> credentialOrigins = new ConcurrentHashMap<>();
     private final Map<String, URI> qrOrigins = new ConcurrentHashMap<>();
@@ -354,7 +354,7 @@ public final class NeteaseMusicApi {
             if (authenticated) params.put("cookie", cookie);
             String body = form(params);
             URI address = endpoint.endpoint().resolve(path + (post ? "" : "?" + body));
-            var request = HttpRequest.newBuilder(address).timeout(Duration.ofSeconds(30)).header("User-Agent", "Pupper Client");
+            var request = HttpRequest.newBuilder(address).timeout(Duration.ofSeconds(30)).header("User-Agent", "Jasmine Client");
             if (post) {
                 // Keep cookies, phone numbers, captcha and QR keys out of request URLs/access logs.
                 request.header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
@@ -408,7 +408,7 @@ public final class NeteaseMusicApi {
         var timeout = TIMEOUTS.schedule(transfer::cancel, 30, TimeUnit.SECONDS);
         try {
             cancellation.check();
-            var request = HttpRequest.newBuilder(address).timeout(Duration.ofSeconds(30)).header("User-Agent", "Pupper Client").build();
+            var request = HttpRequest.newBuilder(address).timeout(Duration.ofSeconds(30)).header("User-Agent", "Jasmine Client").build();
             var pending = PUBLIC_CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream());
             transfer.future.set(pending); if (transfer.cancelled.get()) pending.cancel(true);
             var response = pending.get(35, TimeUnit.SECONDS); transfer.body.set(response.body());
@@ -432,7 +432,7 @@ public final class NeteaseMusicApi {
         HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
         connection.setConnectTimeout(10_000);
         connection.setReadTimeout(30_000);
-        connection.setRequestProperty("User-Agent", "Pupper Client");
+        connection.setRequestProperty("User-Agent", "Jasmine Client");
         return connection;
     }
 

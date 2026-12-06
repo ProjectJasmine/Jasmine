@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -207,7 +207,7 @@ public final class MusicDownloadPrefetchChecks {
                 "A relative CDN redirect was not followed to the final audio response");
             require(Arrays.equals(Files.readAllBytes(result.audio()), Fixture.audio("full", "standard")),
                 "A redirect response published its empty body instead of the final audio");
-            require("Pupper Client".equals(fixture.userAgents.get(redirected.id())),
+            require("Jasmine Client".equals(fixture.userAgents.get(redirected.id())),
                 "The redirected media request lost the music client's User-Agent");
             var chunkedResult = context.playback(chunked, "standard", "fixture-guest", new MusicPreparation.Cancellation());
             require(Arrays.equals(Files.readAllBytes(chunkedResult.audio()), Fixture.audio("full", "standard")),

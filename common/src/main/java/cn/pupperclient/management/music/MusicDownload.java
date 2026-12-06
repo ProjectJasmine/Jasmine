@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -54,7 +54,7 @@ public final class MusicDownload {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
         .followRedirects(HttpClient.Redirect.NORMAL).build();
     private static final ScheduledExecutorService READ_TIMEOUTS = Executors.newSingleThreadScheduledExecutor(
-        Thread.ofPlatform().daemon().name("Pupper Client music HTTP timeout").factory());
+        Thread.ofPlatform().daemon().name("Jasmine Client music HTTP timeout").factory());
 
     public MusicDownload(NeteaseMusicApi api, MusicLibraryStore library, Path directory, Path cache) {
         this(new NeteaseMusicProvider(api), library, directory, cache);
@@ -271,7 +271,7 @@ public final class MusicDownload {
         if (!"https".equalsIgnoreCase(url.getScheme()) && !"http".equalsIgnoreCase(url.getScheme()))
             throw new IOException("Unsupported music URL scheme");
         HttpRequest request = HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(30))
-            .header("User-Agent", "Pupper Client").GET().build();
+            .header("User-Agent", "Jasmine Client").GET().build();
         var pending = HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream());
         try (var requestCancellation = cancellation.onCancel(() -> pending.cancel(true))) {
             cancellation.check();

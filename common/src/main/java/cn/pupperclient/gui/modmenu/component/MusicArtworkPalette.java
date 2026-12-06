@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -35,7 +35,7 @@ public final class MusicArtworkPalette implements AutoCloseable {
         if (!java.util.Objects.equals(source, next)) {
             source = next; tones = null;
             if (worker != null) worker.interrupt();
-            worker = next == null ? null : Thread.ofVirtual().name("Pupper Client artwork colors").start(() -> {
+            worker = next == null ? null : Thread.ofVirtual().name("Jasmine Client artwork colors").start(() -> {
                 try {
                     var sampled = sample(next.file());
                     synchronized (this) { if (source == next) tones = sampled; }

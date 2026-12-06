@@ -1,6 +1,6 @@
 # Third-party components
 
-Pupper Client is distributed under the GNU General Public License, version 3 or
+Jasmine Client is distributed under the GNU General Public License, version 3 or
 later (GPL-3.0-or-later) — see [LICENSE](LICENSE). It contains the components
 listed below, each of which remains under its own license; copyright in every
 component stays with its authors. Code inherited from Soar Client (MIT) is
@@ -59,7 +59,7 @@ from the artifact again.
 | --- | --- | --- |
 | Caffeine | `com.github.ben-manes.caffeine:caffeine` | Apache-2.0 |
 | HumbleUI types | `io.github.humbleui:types` | Apache-2.0 |
-| Skija | `io.github.humbleui:skija-shared`, `skija-windows-x64`, `skija-linux-x64` — one native module per supported desktop platform, selected at runtime | Apache-2.0 |
+| Skija | `io.github.humbleui:skija-shared`, `skija-windows-x64`, `skija-linux-x64`, `skija-macos-x64`, `skija-macos-arm64` — one native module per supported desktop platform, selected at runtime | Apache-2.0 |
 | junixsocket | `com.kohlschutter.junixsocket:junixsocket-common`, `junixsocket-native-common` | Apache-2.0 |
 | Java-WebSocket | `org.java-websocket:Java-WebSocket` | MIT |
 | mp3agic | `com.mpatric:mp3agic` | MIT |

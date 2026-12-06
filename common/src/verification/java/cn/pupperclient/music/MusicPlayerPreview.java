@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -146,7 +146,7 @@ public final class MusicPlayerPreview {
                             var tab = view.equals("cloud-subscribed") ? MusicCloudUi.Tab.SUBSCRIBED : MusicCloudUi.Tab.CREATED;
                             var entries = java.util.stream.IntStream.range(0, 8).mapToObj(i -> new MusicCollection("netease", Integer.toString(900 + i),
                                 MusicSearchType.PLAYLISTS, i == 0 ? playlistName : i == 1 ? (dark ? "长云歌单名称排版检查" : "A cloud playlist with a long title ").repeat(8)
-                                : (dark ? "我的歌单 " : "My playlist ") + i, dark ? "示例创建者" : "Pupper listener", "", 12 + i)).toList();
+                                : (dark ? "我的歌单 " : "My playlist ") + i, dark ? "示例创建者" : "Jasmine listener", "", 12 + i)).toList();
                             MusicCloudUi.draw(body, new MusicCloudUi.State(tab, view.equals("cloud-guest") || view.equals("cloud-loading") || view.equals("cloud-error") ? List.of() : entries,
                                 view.equals("cloud-loading"), !view.equals("cloud-guest") && !view.equals("cloud-loading") && !view.equals("cloud-error"),
                                 view.equals("cloud-guest"), view.equals("cloud-error") ? "music.error.network" : ""), 0, -1, -1, palette);

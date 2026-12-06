@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,7 +26,7 @@ import org.joml.Matrix4f;
 
 public class RenderUtils implements IMinecraft {
     public static final Matrix4f projection = new Matrix4f();
-    private static final ProjectionMatrixBuffer matrixBuffer = new ProjectionMatrixBuffer("Pupper Client projection matrix");
+    private static final ProjectionMatrixBuffer matrixBuffer = new ProjectionMatrixBuffer("Jasmine Client projection matrix");
 
     public static void unscaledProjection() {
         float width = client.getWindow().getWidth();

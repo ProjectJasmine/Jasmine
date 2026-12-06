@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,6 +24,7 @@ import cn.pupperclient.management.music.MusicText;
 import cn.pupperclient.skia.Skia;
 import cn.pupperclient.ui.component.Component;
 import cn.pupperclient.ui.theme.MaterialTheme;
+import cn.pupperclient.utils.system.PlatformKeys;
 import org.lwjgl.glfw.GLFW;
 
 /** Shared desktop player with focused browsing and cover-driven full-window lyrics. */
@@ -223,7 +224,7 @@ public class MusicPlayGui extends SimplePupperClientGui {
             if (library.back()) return true;
             return super.onKeyPressed(key, scancode, modifiers);
         }
-        if (key == GLFW.GLFW_KEY_F && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+        if (key == GLFW.GLFW_KEY_F && (modifiers & PlatformKeys.command()) != 0) {
             if (fullscreen) setFullscreen(false); navigate(MusicLibraryView.Tab.SEARCH);
         } else if (key == GLFW.GLFW_KEY_SPACE && (fullscreen || !(page == Page.LIBRARY && library.isInputFocused()
                 || page == Page.SETTINGS && settings.isInputFocused()))) PupperClient.getInstance().getMusicManager().switchPlayBack();

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,7 +33,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Keeps one websocket connection to the configured Pupper service alive.
+ * Keeps one websocket connection to the configured Jasmine service alive.
  *
  * <p>The endpoint has no built-in default: real-time features stay off unless
  * {@code pupper.websocket.uri} (or {@code PUPPER_WEBSOCKET_URI}) names a

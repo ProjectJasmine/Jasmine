@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,7 +27,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * Base class for all Pupper Client GUIs.
+ * Base class for all Jasmine Client GUIs.
  * Directly extends Minecraft's Screen to ensure better compatibility and standard lifecycle.
  */
 public abstract class SimplePupperClientGui extends Screen {

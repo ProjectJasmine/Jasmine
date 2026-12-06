@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -156,7 +156,7 @@ public final class StartupSmoke {
             System.err.println("PUPPER_SMOKE_FAILURE loader=" + loader + " ticks=" + ticks + " frames=" + frames);
             failure.printStackTrace(System.err);
             minecraft.stop();
-            throw new IllegalStateException("Pupper startup smoke validation failed", failure);
+            throw new IllegalStateException("Jasmine startup smoke validation failed", failure);
         }
     }
 

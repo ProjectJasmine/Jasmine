@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,6 +33,7 @@ import cn.pupperclient.ui.component.handler.impl.TextHandler;
 import cn.pupperclient.ui.theme.MaterialTheme;
 import cn.pupperclient.ui.theme.MaterialControls;
 import cn.pupperclient.utils.mouse.MouseUtils;
+import cn.pupperclient.utils.system.PlatformKeys;
 
 public class TextField extends Component {
 
@@ -103,7 +104,7 @@ public class TextField extends Component {
 
     @Override
     public void keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (modifiers == GLFW.GLFW_MOD_CONTROL && keyCode == GLFW.GLFW_KEY_F && !isFocused()) {
+        if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_F && !isFocused()) {
             input.setFocused(true);
         } else {
             input.keyPressed(keyCode, scanCode, modifiers);

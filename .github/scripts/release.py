@@ -47,7 +47,7 @@ def metadata(props):
     version = f"{mod}+mc{game}"
     kind = "beta" if "beta" in mod.lower() else "alpha" if "-" in mod else "release"
     info = {"mod": mod, "game": game, "version": version, "tag": f"v{version}",
-            "title": f"Pupper Client {mod} for Minecraft {game}", "kind": kind,
+            "title": f"Jasmine Client {mod} for Minecraft {game}", "kind": kind,
             "project": project, "archive": archive, "legacy": legacy, "platforms": platforms}
     info["jar"] = artifacts(info)[0]["jar"]
     return info
@@ -218,7 +218,7 @@ def versions(info):
     # A conflicting version number must not be hidden by loader/game filters.
     # New builds use unique loader suffixes; changelogs are not needed for hashes.
     request = Request(f"https://api.modrinth.com/v2/project/{quote(info['project'])}/version?include_changelog=false",
-                      headers={"User-Agent": "Pupper-Client-release/1.0 (github.com/MeowCat-Team/Pupper-Client)",
+                      headers={"User-Agent": "Jasmine-Client-release/1.0 (github.com/ProjectJasmine/Jasmine)",
                                "Authorization": os.environ["MODRINTH_TOKEN"]})
     with urlopen(request, timeout=30) as response:
         return json.load(response)

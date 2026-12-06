@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,22 +22,22 @@ import org.apache.logging.log4j.Logger;
 
 public class PupperLogger {
 
-    private static final Logger logger = LogManager.getLogger("Pupper Client");
+    private static final Logger logger = LogManager.getLogger("Jasmine Client");
 
     public static void info(String prefix, String message) {
-        logger.info("[Pupper Client/INFO] [" + prefix + "] " + message);
+        logger.info("[Jasmine Client/INFO] [" + prefix + "] " + message);
     }
 
     public static void warn(String prefix, String message) {
-        logger.warn("[Pupper Client/WARN] [" + prefix + "] " + message);
+        logger.warn("[Jasmine Client/WARN] [" + prefix + "] " + message);
     }
 
     public static void error(String prefix, String message) {
-        logger.error("[Pupper Client/ERROR] [" + prefix + "] " + message);
+        logger.error("[Jasmine Client/ERROR] [" + prefix + "] " + message);
     }
 
     public static void error(String prefix, String message, Throwable e) {
-        logger.error("[Pupper Client/ERROR] [" + prefix + "] " + message, e);
+        logger.error("[Jasmine Client/ERROR] [" + prefix + "] " + message, e);
     }
 
     public static Logger getLogger() {

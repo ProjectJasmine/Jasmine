@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -78,7 +78,7 @@ final class UiAssets implements AutoCloseable {
             x = page.x; y = page.y;
             page.x += width + 2; page.rowHeight = Math.max(page.rowHeight, height + 2);
         }
-        UiTexture texture = page == null ? new UiTexture("Pupper Client UI image", width, height, GpuFormat.RGBA8_UNORM) : page.texture;
+        UiTexture texture = page == null ? new UiTexture("Jasmine Client UI image", width, height, GpuFormat.RGBA8_UNORM) : page.texture;
         try (var pixels = new NativeImage(NativeImage.Format.RGBA, width, height, true);
              var surface = Surface.makeRasterDirect(new ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL), pixels.getPointer(), (long) width * 4)) {
             surface.getCanvas().clear(0);
@@ -115,7 +115,7 @@ final class UiAssets implements AutoCloseable {
     }
     @Override public void close() { clear(); }
     private static final class Page {
-        final UiTexture texture = new UiTexture("Pupper Client glyph atlas", ATLAS_SIZE, ATLAS_SIZE, GpuFormat.RGBA8_UNORM);
+        final UiTexture texture = new UiTexture("Jasmine Client glyph atlas", ATLAS_SIZE, ATLAS_SIZE, GpuFormat.RGBA8_UNORM);
         int x = 1, y = 1, rowHeight;
         Page() { RenderSystem.getDevice().createCommandEncoder().clearColorTexture(texture.texture, new org.joml.Vector4f()); }
         boolean fits(int w, int h) { return x + w + 1 <= ATLAS_SIZE ? y + h + 1 <= ATLAS_SIZE : y + rowHeight + h + 1 <= ATLAS_SIZE; }

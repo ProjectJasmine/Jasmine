@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -46,7 +46,7 @@ public class MusicPlayer implements Runnable {
     private static final int BLOCK_FRAMES = 2048, MAX_HEAD_BYTES = 4 * 1024 * 1024;
     private final Runnable completion;
     private final ThreadPoolExecutor preparation = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
-        new LinkedBlockingQueue<>(), Thread.ofPlatform().daemon().name("Pupper Client PCM preparation").factory());
+        new LinkedBlockingQueue<>(), Thread.ofPlatform().daemon().name("Jasmine Client PCM preparation").factory());
     private volatile Music currentMusic;
     private volatile boolean playing, repeat, seeking, closed;
     private volatile float volume = .5f, duration, lastCurrentTime, crossfadeSeconds;

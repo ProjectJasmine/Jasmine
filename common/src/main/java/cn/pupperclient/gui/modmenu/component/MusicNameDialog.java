@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,6 +20,7 @@ package cn.pupperclient.gui.modmenu.component;
 import cn.pupperclient.PupperClient;
 import cn.pupperclient.management.music.MusicText;
 import cn.pupperclient.ui.component.impl.text.TextField;
+import cn.pupperclient.utils.system.PlatformKeys;
 import java.util.function.Function;
 import org.lwjgl.glfw.GLFW;
 
@@ -39,8 +40,8 @@ public final class MusicNameDialog {
     public void open(String titleKey, String name, Function<String, String> action) {
         title = MusicText.get(titleKey); error = ""; save = action; pressed = -1;
         input.setText(name);
-        input.keyPressed(GLFW.GLFW_KEY_F, 0, GLFW.GLFW_MOD_CONTROL);
-        input.keyPressed(GLFW.GLFW_KEY_A, 0, GLFW.GLFW_MOD_CONTROL);
+        input.keyPressed(GLFW.GLFW_KEY_F, 0, PlatformKeys.command());
+        input.keyPressed(GLFW.GLFW_KEY_A, 0, PlatformKeys.command());
     }
     public void close() { save = null; pressed = -1; }
     public void draw(double mx, double my) {

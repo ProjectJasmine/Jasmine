@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -93,7 +93,7 @@ public class MusicManager {
         musicPlayer.setPlaybackOptions(options.gapless(), options.crossfadeSeconds(), options.normalize());
         musicPlayer.setVolume(experience.resume().volume());
         musicPlayer.setRepeat(repeatMode == MusicRepeatMode.ONE);
-        playerThread = Thread.ofPlatform().daemon().name("Pupper Client music").start(() -> {
+        playerThread = Thread.ofPlatform().daemon().name("Jasmine Client music").start(() -> {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
                     // The player signals every state change; polling at 100 Hz only burned CPU.

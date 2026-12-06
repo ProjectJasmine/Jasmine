@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -76,7 +76,7 @@ final class MusicCatalogChecks {
                     + (path.equals("/artist/songs") ? ",\"more\":" + (end < 3) : "") + "}";
             } else {
                 require(exchange.getRequestHeaders().getFirst("Cookie") == null && !parameters.containsKey("cookie"), "NetEase credentials reached Audius");
-                require(parameters.get("app_name").equals("Pupper Client"), "Audius app identity missing");
+                require(parameters.get("app_name").equals("Jasmine Client"), "Audius app identity missing");
                 if (path.endsWith("/search")) {
                     require(parameters.get("query").equals("Night 中文"), "Audius typed query lost Unicode");
                     response = "{\"data\":[" + (path.equals("/v1/users/search")

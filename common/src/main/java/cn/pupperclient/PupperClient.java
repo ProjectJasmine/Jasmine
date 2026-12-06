@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -46,7 +46,7 @@ public class PupperClient implements IMinecraft {
 
     private static final String CONFIG_FILE_NAME = "pupper.ok";
     private static final String ICON_PATH = "assets/pupper/logo.png";
-    private static final String CLIENT_NAME = "Pupper Client";
+    private static final String CLIENT_NAME = "Jasmine Client";
     private static final String MOD_ID = "pupper";
     private static final String UNKNOWN_VERSION = "unknown";
 
@@ -133,7 +133,7 @@ public class PupperClient implements IMinecraft {
         try {
             Files.createFile(configFile);
             var configContent = String.format(
-                "First launch: %d%nPupper Client Version: %s%n",
+                "First launch: %d%nJasmine Client Version: %s%n",
                 launchTime, getVersion()
             );
             Files.writeString(configFile, configContent);
@@ -145,9 +145,9 @@ public class PupperClient implements IMinecraft {
 
     private void checkResources() {
         if (getClass().getClassLoader().getResource(ICON_PATH) == null) {
-            LOGGER.error("Pupper Client icon not found in resources!");
+            LOGGER.error("Jasmine Client icon not found in resources!");
         } else {
-            LOGGER.info("Pupper Client icon found in resources");
+            LOGGER.info("Jasmine Client icon found in resources");
         }
     }
 

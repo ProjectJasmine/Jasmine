@@ -5,7 +5,7 @@ license="GPL-3.0-or-later"
 [[mods]]
 modId="pupper"
 version="${version}"
-displayName="Pupper Client"
+displayName="Jasmine Client"
 iconFile="assets/pupper/logo.png"
 authors="EldoDebug, oneachina, DeepSeek"
 description='''Better, Faster Minecraft Client'''

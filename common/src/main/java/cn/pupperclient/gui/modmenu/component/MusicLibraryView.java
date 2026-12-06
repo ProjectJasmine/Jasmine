@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,6 +26,7 @@ import cn.pupperclient.skia.font.Icon;
 import cn.pupperclient.ui.component.Component;
 import cn.pupperclient.ui.component.impl.text.SearchBar;
 import cn.pupperclient.utils.mouse.ScrollHelper;
+import cn.pupperclient.utils.system.PlatformKeys;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -105,7 +106,7 @@ public final class MusicLibraryView extends Component {
             observedQuery = search.getText(); selected = ""; scroll.reset(); status("music.status.ready");
             if (next == Tab.LIKED && service.loggedIn("netease")) syncLikes();
         }
-        if (next == Tab.SEARCH) search.keyPressed(GLFW.GLFW_KEY_F, 0, GLFW.GLFW_MOD_CONTROL);
+        if (next == Tab.SEARCH) search.keyPressed(GLFW.GLFW_KEY_F, 0, PlatformKeys.command());
     }
     public boolean back() {
         if (tab != Tab.BROWSE) return false;
@@ -572,7 +573,7 @@ public final class MusicLibraryView extends Component {
     @Override public void keyPressed(int key, int scancode, int modifiers) {
         if (dialog.isOpen()) { dialog.keyPressed(key, scancode, modifiers); return; }
         if (tab == Tab.BROWSE && key == GLFW.GLFW_KEY_LEFT && (modifiers & GLFW.GLFW_MOD_ALT) != 0) { back(); return; }
-        if (tab == Tab.SEARCH && key == GLFW.GLFW_KEY_TAB && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+        if (tab == Tab.SEARCH && key == GLFW.GLFW_KEY_TAB && (modifiers & PlatformKeys.command()) != 0) {
             int step = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
             var types = MusicSearchType.values(); selectSearchType(types[Math.floorMod(browser.type().ordinal() + step, types.length)]); return;
         }

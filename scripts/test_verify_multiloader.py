@@ -49,7 +49,8 @@ def mod_class(mod_id="pupper"):
 
 
 class ArtifactFixture:
-    def __init__(self, directory, skija_platforms=("windows-x64", "linux-x64"), omit_libraries=()):
+    def __init__(self, directory, skija_platforms=("windows-x64", "linux-x64", "macos-x64", "macos-arm64"),
+                 omit_libraries=()):
         self.directory = Path(directory)
         self.omit_libraries = set(omit_libraries)
         self.tweaker = self.directory / "pupper.classtweaker"
@@ -68,7 +69,7 @@ class ArtifactFixture:
             "cn/pupperclient/mixin/TestMixin.class": b"same common mixin bytecode",
             "cn/pupperclient/music/Player.class": b"same common music bytecode",
             "assets/pupper/fonts/font.ttf": b"font bytes",
-            "assets/pupper/lang/zh_cn.json": b'{"name":"Pupper Client"}',
+            "assets/pupper/lang/zh_cn.json": b'{"name":"Jasmine Client"}',
             "pupper.mixins.json": json.dumps({"package": "cn.pupperclient.mixin", "client": ["TestMixin"]}),
         }
         self.fabric = copy.copy(self.common)
@@ -137,14 +138,22 @@ class ParityChecks(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.fixture = ArtifactFixture(self.directory.name)
 
+    @staticmethod
+    def desktop_skija(*platforms):
+        """The required libraries for a fixture that ships only some desktop Skija modules."""
+        shipped = {"skija-" + platform for platform in platforms}
+        return [name for name in verifier.REQUIRED_LIBRARIES
+                if not name.startswith("skija-") or name in shipped or name == "skija-shared"]
+
     def test_same_common_code_with_different_bootstraps_and_native_packaging(self):
         result = self.fixture.verify()
         self.assertEqual(3, result["shared_classes"])
         self.assertEqual(2, result["shared_assets"])
         self.assertEqual(7, result["access_rules"])
-        self.assertEqual(16, result["shared_libraries"])
+        self.assertEqual(18, result["shared_libraries"])
         self.assertEqual(8, result["native_resources"])
-        self.assertEqual(["linux-x64", "windows-x64"], result["documented_skija_platforms"])
+        self.assertEqual(["linux-x64", "macos-arm64", "macos-x64", "windows-x64"],
+                         result["documented_skija_platforms"])
 
     def test_shared_class_byte_difference_fails(self):
         self.fixture.neo["cn/pupperclient/music/Player.class"] = b"diverged music implementation"
@@ -181,9 +190,10 @@ class ParityChecks(unittest.TestCase):
         """The regression: THIRD-PARTY.md claimed skija-linux-x64 while only Windows shipped."""
         self.fixture = ArtifactFixture(self.directory.name,
                                        skija_platforms=("windows-x64", "linux-x64"),
-                                       omit_libraries=("skija-linux-x64",))
+                                       omit_libraries=("skija-linux-x64", "skija-macos-x64",
+                                                       "skija-macos-arm64"))
         with self.assertRaisesRegex(verifier.VerificationError, "missing packaged library skija-linux-x64"):
-            self.fixture.verify()
+            self.fixture.verify(required_libraries=self.desktop_skija("windows-x64", "linux-x64"))
 
     def test_packaged_platform_absent_from_documentation_fails(self):
         self.fixture = ArtifactFixture(self.directory.name, skija_platforms=("windows-x64",))
@@ -193,10 +203,9 @@ class ParityChecks(unittest.TestCase):
     def test_windows_only_documentation_and_jar_pass(self):
         """The inventory check is symmetric: shipping and documenting only Windows is consistent."""
         self.fixture = ArtifactFixture(self.directory.name, skija_platforms=("windows-x64",),
-                                       omit_libraries=("skija-linux-x64",))
-        result = self.fixture.verify(
-            required_libraries=[name for name in verifier.REQUIRED_LIBRARIES
-                                if name != "skija-linux-x64"])
+                                       omit_libraries=("skija-linux-x64", "skija-macos-x64",
+                                                       "skija-macos-arm64"))
+        result = self.fixture.verify(required_libraries=self.desktop_skija("windows-x64"))
         self.assertEqual(["windows-x64"], result["documented_skija_platforms"])
 
     def test_shared_class_missing_fails(self):

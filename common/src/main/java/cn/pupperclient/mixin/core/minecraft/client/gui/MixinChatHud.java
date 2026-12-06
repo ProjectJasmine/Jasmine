@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,7 +32,7 @@ public abstract class MixinChatHud {
     @Inject(method = "addClientSystemMessage", at = @At("HEAD"))
     private void onChatMessage(Component message, CallbackInfo ci) {
         String rawMessage = message.getString();
-        if (rawMessage.startsWith("§7[§bPupper Client§7]")) return;
+        if (rawMessage.startsWith("§7[§bJasmine Client§7]")) return;
         ChatEvent event = new ChatEvent(rawMessage);
         EventBus.getInstance().post(event);
     }

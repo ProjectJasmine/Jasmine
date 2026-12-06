@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -45,7 +45,7 @@ final class UiGpuFixture implements AutoCloseable {
         glfwDefaultWindowHints();
         var backend = new GlBackend(); backend.setWindowHints();
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-        window = glfwCreateWindow(128, 128, "Pupper Client Blaze3D verification", 0, 0);
+        window = glfwCreateWindow(128, 128, "Jasmine Client Blaze3D verification", 0, 0);
         if (window == 0) throw new IllegalStateException("Hidden GPU device creation failed");
         RenderSystem.initRenderThread();
         var device = backend.createDevice(window, UiGpuFixture::shader, new GpuDebugOptions(0, false, false, false), () -> {});

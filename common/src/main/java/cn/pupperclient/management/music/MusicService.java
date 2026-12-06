@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -59,7 +59,7 @@ public final class MusicService {
     private final Map<MusicPreparation.Key, PlaybackPin> playbackPins = new ConcurrentHashMap<>();
     private volatile String prefetchPrefix = "";
     private final ExecutorService playbackWorker = Executors.newThreadPerTaskExecutor(
-        Thread.ofVirtual().name("Pupper Client music fetch-", 0).factory());
+        Thread.ofVirtual().name("Jasmine Client music fetch-", 0).factory());
     private final MusicPreparation<Music> preparation = new MusicPreparation<>(playbackWorker, Multithreading::runMainThread);
 
     public MusicService(MusicManager manager, MusicLibraryStore library) {

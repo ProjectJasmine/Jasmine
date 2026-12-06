@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -59,7 +59,7 @@ final class MusicProviderChecks {
             } else if (path.equals("/audio")) bytes = "ID3provider-fixture".getBytes(StandardCharsets.UTF_8);
             else {
                 String query = exchange.getRequestURI().getRawQuery();
-                require(query != null && query.contains("app_name=Pupper%20Client") && !query.contains("cookie"), "API identity or credential isolation broken");
+                require(query != null && query.contains("app_name=Jasmine%20Client") && !query.contains("cookie"), "API identity or credential isolation broken");
                 boolean search = path.equals("/v1/tracks/search");
                 if (!search) detailRequests.incrementAndGet();
                 if (search) require(query.contains("query=Fixture+%E4%B8%AD%E6%96%87") && query.contains("offset=30"), "Search pagination/Unicode lost");

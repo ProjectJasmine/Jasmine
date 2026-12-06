@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2026 Pupper Client contributors
+ * Copyright (C) 2024-2026 Jasmine Client contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -20,6 +20,7 @@ package cn.pupperclient.ui.component.impl.text;
 import org.lwjgl.glfw.GLFW;
 
 import cn.pupperclient.utils.math.MathUtils;
+import cn.pupperclient.utils.system.PlatformKeys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.StringUtil;
 
@@ -43,24 +44,24 @@ public class TextInputHelper {
 
         if (!focused) {
             return;
-        } else if (modifiers == GLFW.GLFW_MOD_CONTROL && keyCode == GLFW.GLFW_KEY_C) {
+        } else if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_C) {
             client.keyboardHandler.setClipboard(this.getSelectedText());
             return;
-        } else if (modifiers == GLFW.GLFW_MOD_CONTROL && keyCode == GLFW.GLFW_KEY_V) {
+        } else if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_V) {
             writeText(client.keyboardHandler.getClipboard());
             return;
-        } else if (modifiers == GLFW.GLFW_MOD_CONTROL && keyCode == GLFW.GLFW_KEY_X) {
+        } else if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_X) {
             client.keyboardHandler.setClipboard(this.getSelectedText());
             this.writeText("");
             return;
-        } else if (modifiers == GLFW.GLFW_MOD_CONTROL && keyCode == GLFW.GLFW_KEY_A) {
+        } else if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_A) {
             this.setCursorPosition(this.text.length());
             this.setSelectionPos(0);
             return;
         } else {
             switch (keyCode) {
             case GLFW.GLFW_KEY_BACKSPACE:
-                if (modifiers == GLFW.GLFW_MOD_CONTROL) {
+                if (PlatformKeys.isCommand(modifiers)) {
                     this.deleteWords(-1);
                 } else {
                     this.deleteFromCursor(-1);
@@ -74,26 +75,22 @@ public class TextInputHelper {
                 }
                 return;
             case GLFW.GLFW_KEY_LEFT:
-                if (modifiers == GLFW.GLFW_MOD_SHIFT) {
-                    if (modifiers == GLFW.GLFW_MOD_CONTROL) {
-                        this.setSelectionPos(this.getNthWordFromPos(-1, this.selectionEnd));
-                    } else {
-                        this.setSelectionPos(this.selectionEnd - 1);
-                    }
-                } else if (modifiers == GLFW.GLFW_MOD_CONTROL) {
+                if (PlatformKeys.isCommandWithShift(modifiers)) {
+                    this.setSelectionPos(this.getNthWordFromPos(-1, this.selectionEnd));
+                } else if (modifiers == GLFW.GLFW_MOD_SHIFT) {
+                    this.setSelectionPos(this.selectionEnd - 1);
+                } else if (PlatformKeys.isCommand(modifiers)) {
                     this.setCursorPosition(this.getNthWordFromCursor(-1));
                 } else {
                     this.moveCursorBy(-1);
                 }
                 return;
             case GLFW.GLFW_KEY_RIGHT:
-                if (keyCode == GLFW.GLFW_KEY_LEFT_SHIFT) {
-                    if (modifiers == GLFW.GLFW_MOD_CONTROL) {
-                        this.setSelectionPos(this.getNthWordFromPos(1, this.selectionEnd));
-                    } else {
-                        this.setSelectionPos(this.selectionEnd + 1);
-                    }
-                } else if (modifiers == GLFW.GLFW_MOD_CONTROL) {
+                if (PlatformKeys.isCommandWithShift(modifiers)) {
+                    this.setSelectionPos(this.getNthWordFromPos(1, this.selectionEnd));
+                } else if (modifiers == GLFW.GLFW_MOD_SHIFT) {
+                    this.setSelectionPos(this.selectionEnd + 1);
+                } else if (PlatformKeys.isCommand(modifiers)) {
                     this.setCursorPosition(this.getNthWordFromCursor(1));
                 } else {
                     this.moveCursorBy(1);
@@ -107,7 +104,7 @@ public class TextInputHelper {
                 }
                 return;
             case GLFW.GLFW_KEY_DELETE:
-                if (modifiers == GLFW.GLFW_MOD_CONTROL) {
+                if (PlatformKeys.isCommand(modifiers)) {
                     this.deleteWords(1);
                 } else {
                     this.deleteFromCursor(1);
