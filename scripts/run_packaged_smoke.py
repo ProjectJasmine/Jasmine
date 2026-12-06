@@ -73,12 +73,12 @@ def metadata_version(files: dict[str, bytes], loader: str) -> str:
     no_smoke_entries(files, "Packaged client")
     if loader == "fabric":
         metadata = json.loads(files["fabric.mod.json"])
-        check(metadata.get("id") == "pupper", "Expected the Fabric Pupper Client distribution")
+        check(metadata.get("id") == "pupper", "Expected the Fabric Jasmine Client distribution")
         check("META-INF/neoforge.mods.toml" not in files, "Fabric artifact contains NeoForge metadata")
         return metadata["version"]
     metadata = tomllib.loads(files["META-INF/neoforge.mods.toml"].decode("utf-8"))
     mods = [mod for mod in metadata["mods"] if mod.get("modId") == "pupper"]
-    check(len(mods) == 1, "Expected the NeoForge Pupper Client distribution")
+    check(len(mods) == 1, "Expected the NeoForge Jasmine Client distribution")
     check("fabric.mod.json" not in files, "NeoForge artifact contains Fabric metadata")
     return mods[0]["version"]
 
@@ -147,7 +147,7 @@ def main() -> int:
                  if "=" in line and not line.lstrip().startswith("#"))
     version = props["mod_version"].strip() + "+mc" + props["minecraft_version"].strip()
     artifact = "Fabric" if args.loader == "fabric" else "NeoForge"
-    jar = args.jar or root / f"build/libs/PupperClient-{artifact}-{version}.jar"
+    jar = args.jar or root / f"build/libs/JasmineClient-{artifact}-{version}.jar"
     try:
         argfile, game, environment, audit = prepare(root, args.loader, jar)
         print(f"Prepared {args.loader} packaged smoke: removed {len(audit['removed'])} development/library entries")
