@@ -2,8 +2,6 @@
 
 A better, faster Minecraft client.
 
-Source: <https://github.com/ProjectJasmine/Jasmine>
-
 ## Features
 - Optimized rendering and performance
 - Custom HUD and UI
@@ -11,19 +9,18 @@ Source: <https://github.com/ProjectJasmine/Jasmine>
 - In-game account switching
 
 ## Requirements
-- Minecraft 26.2 on Java 25
+- Minecraft
 - Windows x64, Linux x64, macOS x64 or macOS Apple silicon
-- Fabric Loader 0.19.5+ or NeoForge 26.2.0.88+
-- Architectury API 21.1.11+
-- Fabric only: Fabric API and ViaFabricPlus
-
-NeoForge uses Minecraft's native protocol; ViaFabricPlus translation is Fabric-only.
-Windows media controls are Windows-only; on other platforms music plays normally
-without system media integration.
+- Fabric Loader or NeoForge
+- Architectury API
+- Fabric only: Fabric API and ViaFabricPlus (Soft Dependency)
 
 ## Install
-Put the matching JAR from [Modrinth](https://modrinth.com/mod/pupper-client) into `mods`, together with
-Architectury API (and, on Fabric, Fabric API and ViaFabricPlus), then launch that loader's profile.
+1. Download the Pupper Client JAR from [Modrinth](https://modrinth.com/mod/pupper-client)
+2. Put it in your `mods` folder.
+3. Also install **Architectury API**.
+4. On Fabric, also install **Fabric API**
+5. Launch the profile for that loader.
 
 ## Develop
 Shared code and assets live in `common`; the loader modules hold only entrypoints and integrations.
