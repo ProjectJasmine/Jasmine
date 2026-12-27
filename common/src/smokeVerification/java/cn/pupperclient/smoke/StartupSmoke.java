@@ -18,6 +18,9 @@
 package cn.pupperclient.smoke;
 
 import cn.pupperclient.PupperClient;
+import cn.pupperclient.gui.modmenu.GuiModMenu;
+import cn.pupperclient.gui.modmenu.pages.HomePage;
+import cn.pupperclient.gui.modmenu.pages.ModsPage;
 import cn.pupperclient.mixin.interfaces.IMixinMinecraftClient;
 import cn.pupperclient.platform.ProtocolAccess;
 import cn.pupperclient.platform.ProtocolSnapshot;
@@ -25,6 +28,7 @@ import cn.pupperclient.utils.file.FileLocation;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.platform.Platform;
 import java.io.IOException;
@@ -44,6 +48,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -63,6 +68,8 @@ public final class StartupSmoke {
     private static final AtomicBoolean SHUTDOWN_EXIT_STARTED = new AtomicBoolean();
     private static int ticks;
     private static int frames;
+    private static GuiModMenu menu;
+    private static int menuPhase, phaseFrame;
     private static long launchTime;
     private static List<Object> managers;
     private static String loader;
@@ -151,6 +158,7 @@ public final class StartupSmoke {
             }
             ticks++;
             if (ticks < MIN_TICKS || frames < MIN_FRAMES) return;
+            if (!verifyMenu(minecraft)) return;
             verifyAndStop(minecraft, client);
         } catch (Throwable failure) {
             System.err.println("PUPPER_SMOKE_FAILURE loader=" + loader + " ticks=" + ticks + " frames=" + frames);
@@ -158,6 +166,30 @@ public final class StartupSmoke {
             minecraft.stop();
             throw new IllegalStateException("Jasmine startup smoke validation failed", failure);
         }
+    }
+
+    private static boolean verifyMenu(Minecraft minecraft) {
+        if (menuPhase == 0) {
+            menu = new GuiModMenu();
+            minecraft.gui.setScreen(menu);
+            require(menu.getCurrentPage() instanceof ModsPage, "Jasmine UI did not open on Mods");
+        } else if (frames - phaseFrame < 5) {
+            return false;
+        } else if (menuPhase == 1) {
+            require(minecraft.gui.screen() == menu, "Jasmine UI closed before rendering");
+            menu.navigateTo(HomePage.class);
+            require(menu.getCurrentPage() instanceof HomePage, "Jasmine UI could not navigate to Home");
+        } else if (menuPhase == 2) {
+            menu.navigateTo(ModsPage.class);
+            require(menu.getCurrentPage() instanceof ModsPage, "Jasmine UI could not return to Mods");
+        } else if (menuPhase == 3) {
+            require(menu.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0)), "Jasmine UI did not consume Escape");
+        } else {
+            return minecraft.gui.screen() != menu;
+        }
+        menuPhase++;
+        phaseFrame = frames;
+        return false;
     }
 
     private static List<Object> managers(PupperClient client) {
@@ -191,6 +223,7 @@ public final class StartupSmoke {
         report.addProperty("ticks", ticks);
         report.addProperty("frames", frames);
         report.addProperty("mixins", mixins);
+        report.addProperty("menuVerified", true);
         report.addProperty("protocol", actual.name());
         report.addProperty("translationAvailable", actual.translationAvailable());
         report.addProperty("packaged", packaged);

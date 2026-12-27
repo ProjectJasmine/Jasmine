@@ -32,6 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import cn.pupperclient.management.mod.impl.player.FreelookMod;
 import cn.pupperclient.mixin.interfaces.IMixinCameraEntity;
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
@@ -75,7 +76,7 @@ public abstract class MixinCamera {
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void pupper$clearViewSky(CameraRenderState cameraState, float partialTicks, CallbackInfo ci) {
+    private void pupper$clearViewSky(CameraRenderState cameraState, DeltaTracker deltaTracker, CallbackInfo ci) {
         ClearViewMod mod = ClearViewMod.getInstance();
         Minecraft minecraft = Minecraft.getInstance();
         if (mod == null || !mod.isEnabled() || this.entity == null || this.entity != minecraft.player
