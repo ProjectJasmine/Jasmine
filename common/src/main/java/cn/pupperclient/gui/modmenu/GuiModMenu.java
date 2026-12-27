@@ -24,20 +24,61 @@ import cn.pupperclient.gui.api.PupperClientGui;
 import cn.pupperclient.gui.api.page.SimplePage;
 import cn.pupperclient.gui.modmenu.component.NavigationRail;
 import cn.pupperclient.gui.modmenu.pages.*;
+import cn.pupperclient.PupperClient;
+import cn.pupperclient.skia.Skia;
+import cn.pupperclient.skia.font.Fonts;
+import cn.pupperclient.skia.font.Icon;
+import cn.pupperclient.ui.component.Component;
+import cn.pupperclient.ui.theme.MaterialTheme;
+import org.lwjgl.glfw.GLFW;
 
 public class GuiModMenu extends PupperClientGui {
 
+    private static final float RAIL_WIDTH = 181;
+    private static final float CLOSE_SIZE = 40;
     private NavigationRail navigationRail;
 
     public GuiModMenu() {
         super();
+        currentPage = getPage(ModsPage.class);
     }
 
     @Override
     public void init() {
         components.clear();
-        navigationRail = new NavigationRail(this, getX(), getY(), 104, getHeight());
+        navigationRail = new NavigationRail(this, getX(), getY(), RAIL_WIDTH, getHeight());
         components.add(navigationRail);
+        components.add(new Component(getX() + getWidth() - 30, getY() + 14) {
+            private boolean pressed;
+            {
+                width = 26;
+                height = CLOSE_SIZE;
+            }
+
+            @Override
+            public void draw(double mouseX, double mouseY) {
+                var palette = PupperClient.getInstance().getColorManager().getPalette();
+                if (isHovered(mouseX, mouseY)) {
+                    Skia.drawRoundedRect(x, y, width, height, 10,
+                            MaterialTheme.alpha(palette.getOnSurface(), pressed ? .12F : .08F));
+                }
+                Skia.drawFullCenteredText(Icon.CLOSE, x + width / 2, y + height / 2,
+                        palette.getOnSurfaceVariant(), Fonts.getIcon(20));
+            }
+
+            @Override
+            public void mousePressed(double mouseX, double mouseY, int button) {
+                if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) pressed = isHovered(mouseX, mouseY);
+            }
+
+            @Override
+            public void mouseReleased(double mouseX, double mouseY, int button) {
+                if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+                boolean activate = pressed && isHovered(mouseX, mouseY);
+                pressed = false;
+                if (activate) close();
+            }
+        });
         super.init();
     }
 
@@ -82,7 +123,7 @@ public class GuiModMenu extends PupperClientGui {
 
     @Override
     public float getWidth() {
-        return 938;
+        return 1020;
     }
 
     @Override

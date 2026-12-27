@@ -56,7 +56,7 @@ public class ModMenuSettings extends Mod {
     private final BooleanSetting darkModeSetting = new BooleanSetting("setting.darkmode", "setting.darkmode.description",
             Icon.DARK_MODE, this, false);
     private final HctColorSetting hctColorSetting = new HctColorSetting("setting.color", "setting.color.description",
-            Icon.PALETTE, this, Hct.from(220, 26, 6));
+            Icon.PALETTE, this, Hct.from(263, 23, 63));
     private final BooleanSetting blurSetting = new BooleanSetting("setting.blur", "setting.blur.description", Icon.LENS_BLUR,
             this, true);
     private final NumberSetting blurIntensitySetting = new NumberSetting("setting.blurintensity",
@@ -65,7 +65,7 @@ public class ModMenuSettings extends Mod {
     };
     private final NumberSetting backgroundOpacitySetting = new NumberSetting("setting.ui.backgroundopacity",
             "setting.ui.backgroundopacity.description", Icon.PALETTE, this,
-            MaterialTokens.DEFAULT_OPACITY * 100, 0, 100, 1);
+            91, 0, 100, 1);
 
     private final ComboSetting languageSetting = new ComboSetting("setting.language", "setting.language.description",
             Icon.LANGUAGE, this, Arrays.asList("language.english", "language.chinese"), "language.english");

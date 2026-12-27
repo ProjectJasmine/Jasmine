@@ -17,288 +17,298 @@
 
 package cn.pupperclient.gui.modmenu.pages;
 
-import java.util.ArrayList;
+import java.awt.Color;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import cn.pupperclient.PupperClient;
-import org.lwjgl.glfw.GLFW;
-
-import cn.pupperclient.animation.SimpleAnimation;
+import cn.pupperclient.animation.Animation;
+import cn.pupperclient.animation.cubicbezier.impl.EaseEmphasizedDecelerate;
+import cn.pupperclient.animation.other.DummyAnimation;
 import cn.pupperclient.gui.api.PupperClientGui;
 import cn.pupperclient.gui.api.page.Page;
-import cn.pupperclient.gui.api.page.impl.LeftRightTransition;
 import cn.pupperclient.gui.api.page.impl.RightLeftTransition;
 import cn.pupperclient.management.color.api.ColorPalette;
 import cn.pupperclient.management.mod.Mod;
+import cn.pupperclient.management.mod.impl.settings.HUDModSettings;
 import cn.pupperclient.skia.Skia;
 import cn.pupperclient.skia.font.Fonts;
 import cn.pupperclient.skia.font.Icon;
-import cn.pupperclient.ui.component.api.PressAnimation;
 import cn.pupperclient.ui.theme.MaterialTheme;
-import cn.pupperclient.utils.misc.SearchUtils;
 import cn.pupperclient.utils.language.I18n;
+import cn.pupperclient.utils.language.Language;
+import cn.pupperclient.utils.misc.SearchUtils;
 import cn.pupperclient.utils.mouse.MouseUtils;
+import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
 
 public class ModsPage extends Page {
 
-    private final List<Item> items = new ArrayList<>();
+    private static final int COLUMNS = 4;
+    private static final float PADDING = 32;
+    private static final float GAP = 12;
+    private static final float CARD_HEIGHT = 106;
+    private static final float TAB_Y = 88;
+    private static final float GRID_Y = 133;
+    private static final float GRID_BOTTOM = 24;
+    private static final float ACTION_SIZE = 36;
+    private static final Category[] CATEGORIES = Category.values();
+
+    private List<Item> items = List.of();
+    private List<Item> filteredItems = List.of();
     private Category selectedCategory = Category.ALL;
-    private List<Item> filteredItems = new ArrayList<>();
+    private Category pressedCategory, filteredCategory;
     private String filteredQuery;
-    private Category filteredCategory;
-    private int filteredSourceSize = -1;
+    private Hit pressed;
 
     public enum Category {
-        ALL("text.all"),
-        HUD("text.hud"),
-        RENDER("text.render"),
-        PLAYER("text.player"),
-        MISC("text.misc"),
-        FUN("text.fun");
+        ALL("text.all", "全部"), HUD("text.hud", "HUD"), RENDER("text.render", "渲染"),
+        PLAYER("text.player", "玩家"), MISC("text.misc", "杂项"), FUN("text.fun", "娱乐");
 
-        private final String name;
+        private final String key, chinese;
 
-        Category(String name) {
-            this.name = name;
+        Category(String key, String chinese) {
+            this.key = key;
+            this.chinese = chinese;
         }
 
         public String getName() {
-            return I18n.get(name);
+            return I18n.getCurrentLanguage() == Language.CHINESE ? chinese : I18n.get(key);
         }
+    }
+
+    @Override
+    public void init() {
+        super.init();
+        searchBar.setX(x + width - 275);
+        searchBar.setY(y + 25);
+        searchBar.setWidth(216);
+        var manager = PupperClient.getInstance().getModManager();
+        items = manager.getMods().stream().filter(mod -> !mod.isHidden()).map(mod ->
+                new Item(mod, !manager.getSettingsByMod(mod).isEmpty())).toList();
+        filteredQuery = null;
+        pressedCategory = null;
+        pressed = null;
+        scrollHelper.reset();
+        updateFilteredItems();
     }
 
     public ModsPage(PupperClientGui parent) {
         super(parent, "text.mods", Icon.INVENTORY_2, new RightLeftTransition(true));
     }
 
-    @Override
-    public void init() {
-        super.init();
-        items.clear();
-        filteredQuery = null;
-        filteredCategory = null;
-        filteredSourceSize = -1;
-        for (Mod m : PupperClient.getInstance().getModManager().getMods()) {
-            Item i = new Item(m);
-            if (m.isEnabled()) {
-                i.pressAnimation.setPressed();
-            }
-            items.add(i);
-        }
-        for (Item i : items) {
-            i.xAnimation.setFirstTick(true);
-            i.yAnimation.setFirstTick(true);
-        }
-        updateFilteredItems();
-    }
-
     private void updateFilteredItems() {
-        String query = searchBar.getText();
-        if (Objects.equals(filteredQuery, query) && filteredCategory == selectedCategory
-            && filteredSourceSize == items.size()) return;
+        String query = searchBar.getText().trim();
+        if (Objects.equals(filteredQuery, query) && filteredCategory == selectedCategory) return;
         filteredQuery = query;
         filteredCategory = selectedCategory;
-        filteredSourceSize = items.size();
-        filteredItems = items.stream()
-            .filter(i -> {
-                Mod m = i.mod;
-                if (m.isHidden()) return false;
-                boolean searchMatch = query.isEmpty() || SearchUtils.isSimilar(m.getName(), query);
-                boolean categoryMatch = selectedCategory == Category.ALL ||
-                    (m.getCategory() != null && m.getCategory().name().equalsIgnoreCase(selectedCategory.name()));
-                return searchMatch && categoryMatch;
-            })
-            .collect(Collectors.toList());
-    }
-
-    private float getEstimatedTextWidth(String text) {
-        float width = 0;
-        float wideCharWidth = 16.0f;
-        float narrowCharWidth = 8.5f;
-        for (char c : text.toCharArray()) {
-            if (c >= '一' && c <= '\u9FFF' || c >= '\u3000' && c <= '\u303F' ||
-                c >= '\u3040' && c <= 'ゟ' || c >= '゠' && c <= 'ヿ' ||
-                c >= '\uFF00' && c <= '\uFFEF') {
-                width += wideCharWidth;
-            } else {
-                width += narrowCharWidth;
-            }
-        }
-        return width;
+        filteredItems = items.stream().filter(item -> {
+            Mod mod = item.mod;
+            return !mod.isHidden() && (query.isEmpty() || SearchUtils.isSimilar(mod.getName(), query))
+                    && (selectedCategory == Category.ALL || mod.getCategory() != null
+                    && mod.getCategory().name().equals(selectedCategory.name()));
+        }).toList();
+        scrollHelper.reset();
+        int rows = (filteredItems.size() + COLUMNS - 1) / COLUMNS;
+        scrollHelper.setMaxScroll(Math.max(0, rows * (CARD_HEIGHT + GAP) - GAP), viewportHeight());
     }
 
     @Override
     public void draw(double mouseX, double mouseY) {
-        super.draw(mouseX, mouseY);
         updateFilteredItems();
+        super.draw(mouseX, mouseY);
         ColorPalette palette = PupperClient.getInstance().getColorManager().getPalette();
-
-        double relativeMouseY = mouseY - scrollHelper.getValue();
-
-        float categoryBarY = y + 56;
-        float categoryBarHeight = 24;
-        float categoryX = x + 26;
-
-        for (Category category : Category.values()) {
-            String categoryName = category.getName();
-            float textWidth = getEstimatedTextWidth(categoryName);
-            float padding = 20.0f;
-            float buttonWidth = textWidth + padding;
-            boolean isSelected = category == selectedCategory;
-            boolean isHovered = MouseUtils.isInside(mouseX, mouseY, categoryX, categoryBarY, buttonWidth, categoryBarHeight);
-            Skia.drawRoundedRect(categoryX, categoryBarY, buttonWidth, categoryBarHeight, 12,
-                MaterialTheme.surface(isSelected ? palette.getSecondaryContainer() :
-                    isHovered ? palette.getSurfaceContainerHigh() : palette.getSurfaceContainerLow()));
-            Skia.drawFullCenteredText(categoryName, categoryX + buttonWidth / 2, categoryBarY + categoryBarHeight / 2,
-                isSelected ? palette.getOnSecondaryContainer() : palette.getOnSurfaceVariant(), Fonts.getMedium(14));
-            categoryX += buttonWidth + 10;
+        Skia.drawHeightCenteredText(I18n.get(getTitle()), x + PADDING, y + 46, palette.getOnSurface(), Fonts.getMedium(34));
+        drawTabs(mouseX, mouseY, palette);
+        if (filteredItems.isEmpty()) {
+            Skia.drawFullCenteredText(I18n.getCurrentLanguage() == Language.CHINESE ? "没有匹配的模组" : "No matching mods",
+                    x + width / 2, y + GRID_Y + viewportHeight() / 2, palette.getOnSurfaceVariant(), Fonts.getRegular(16));
+            return;
         }
 
-        int index = 0;
-        float offsetX = 26;
-        float offsetY = 0;
-
+        Hit hover = hit(mouseX, mouseY);
+        Item hoveredItem = overGrid(mouseX, mouseY) ? itemAt(mouseX, mouseY) : null;
+        float scroll = scrollHelper.getValue();
         Skia.save();
-        Skia.clip(x, y + 88, width, height - 88, 0);
-        Skia.translate(0, scrollHelper.getValue());
-
-        for (Item i : filteredItems) {
-            Mod m = i.mod;
-            float itemX = x + offsetX;
-            float itemY = y + 96 + offsetY;
-
-            i.focusAnimation.onTick(MouseUtils.isInside(mouseX, relativeMouseY, itemX, itemY, 244, 116 + 35) ? (i.pressed ? 0.12F : 0.08F) : 0, 8);
-            i.xAnimation.onTick(itemX, 14);
-            i.yAnimation.onTick(itemY, 14);
-            itemX = i.xAnimation.getValue();
-            itemY = i.yAnimation.getValue();
-
-            float visibleY = itemY + scrollHelper.getValue();
-            if (visibleY + 151 < y + 80 || visibleY > y + height) {
-                index++;
-                offsetX += 32 + 244;
-                if (index % 3 == 0) {
-                    offsetX = 26;
-                    offsetY += 22 + 151;
-                }
-                continue;
+        try {
+            Skia.clip(x + PADDING, y + GRID_Y, width - PADDING * 2, viewportHeight(), 0);
+            for (int i = 0; i < filteredItems.size(); i++) {
+                float top = cardY(i, scroll);
+                if (top + CARD_HEIGHT <= y + GRID_Y || top >= y + height - GRID_BOTTOM) continue;
+                Item item = filteredItems.get(i);
+                drawCard(item, cardX(i), top, cardWidth(), hoveredItem == item, hover, palette);
             }
-
-            MaterialTheme.card(itemX, itemY, 244, 151, MaterialTheme.CARD_RADIUS, palette);
-            Skia.drawRoundedRect(itemX, itemY, 244, 151, MaterialTheme.CARD_RADIUS,
-                MaterialTheme.alpha(palette.getPrimary(), i.focusAnimation.getValue()));
-
-            Skia.save();
-            Skia.clip(itemX, itemY + 116, 244, 35, 0, 0, MaterialTheme.CARD_RADIUS, MaterialTheme.CARD_RADIUS);
-            i.pressAnimation.draw(itemX, itemY + 116, 244, 35, MaterialTheme.surface(palette.getPrimaryContainer()), 1);
+        } finally {
             Skia.restore();
+        }
+    }
 
-            String modname;
-            if (m.getName() == null || Objects.equals(m.getName(), "null"))  modname = m.getRawName();
-            else modname = m.getName();
+    private void drawTabs(double mouseX, double mouseY, ColorPalette p) {
+        float tx = x + PADDING;
+        Skia.drawLine(tx, y + TAB_Y + 33, x + width - PADDING, y + TAB_Y + 33, 1,
+                MaterialTheme.alpha(p.getOutlineVariant(), .55F));
+        Category hover = categoryAt(mouseX, mouseY);
+        for (Category category : CATEGORIES) {
+            String title = category.getName();
+            float textWidth = categoryWidth(category) - 30;
+            boolean active = category == selectedCategory;
+            Color color = active || hover == category ? p.getOnSurface() : p.getOnSurfaceVariant();
+            Skia.drawHeightCenteredText(title, tx, y + TAB_Y + 14, color,
+                    active ? Fonts.getMedium(14) : Fonts.getRegular(14));
+            if (active) Skia.drawRoundedRect(tx, y + TAB_Y + 31, textWidth, 2.5F, 1.25F, p.getPrimary());
+            tx += textWidth + 30;
+        }
+    }
 
-            Skia.drawFullCenteredText(modname, itemX + ((float) 244 / 2), itemY + 116 + ((float) 35 / 2), palette.getOnSurfaceVariant(), Fonts.getRegular(16));
-            Skia.drawFullCenteredText(m.getIcon(), itemX + ((float) 244 / 2), itemY + ((float) 116 / 2),
-                m.isEnabled() ? palette.getPrimary() : palette.getOnSurfaceVariant(), Fonts.getIcon(60));
+    private void drawCard(Item item, float left, float top, float w, boolean hovered, Hit hover, ColorPalette p) {
+        float surfaceOpacity = MaterialTheme.opacity();
+        Color state = hovered ? p.getSurfaceContainerHighest() : p.getSurfaceContainerHigh();
+        Skia.drawRoundedRect(left, top, w, CARD_HEIGHT, 16, MaterialTheme.alpha(state, surfaceOpacity));
+        float iconX = left + 29;
+        Skia.drawFullCenteredText(item.mod.getIcon(), iconX, top + 28, p.getOnSurfaceVariant(), Fonts.getIcon(27));
 
-            index++;
-            offsetX += 32 + 244;
-            if (index % 3 == 0) {
-                offsetX = 26;
-                offsetY += 22 + 151;
+        String name = Skia.getLimitText(item.mod.getName(), Fonts.getMedium(17), w - 32 - (item.hasSettings ? ACTION_SIZE : 0));
+        Skia.drawHeightCenteredText(name, left + 16, top + 66, p.getOnSurface(), Fonts.getMedium(17));
+        if (item.mod.getCategory() != null) {
+            for (Category category : CATEGORIES) {
+                if (item.mod.getCategory().name().equals(category.name())) {
+                    Skia.drawHeightCenteredText(category.getName(), left + 16, top + 88, p.getOnSurfaceVariant(), Fonts.getRegular(12));
+                    break;
+                }
             }
         }
 
-        scrollHelper.setMaxScroll(151, 22, filteredItems.size(), 3, height - 96);
+        float actionX = left + w - 52;
+        boolean switchPressed = pressed != null && pressed.item == item && pressed.toggle;
+        drawToggle(item, actionX, top + 18, switchPressed, p);
+        if (item.hasSettings) {
+            boolean focus = hover != null && hover.item == item && !hover.toggle;
+            if (focus) {
+                Skia.drawRoundedRect(actionX + 2, top + 66, 32, 32, 10, MaterialTheme.alpha(p.getOnSurface(), .09F));
+            }
+            Skia.drawFullCenteredText(Icon.SETTINGS, actionX + 18, top + 82,
+                    focus ? p.getOnSurface() : p.getOnSurfaceVariant(), Fonts.getIcon(17));
+        }
+    }
 
-        Skia.restore();
+    private void drawToggle(Item item, float x, float y, boolean held, ColorPalette p) {
+        float end = item.mod.isEnabled() ? 1 : 0;
+        if (item.switchMotion.getEnd() != end) {
+            item.switchMotion = HUDModSettings.getInstance().getReducedMotionSetting().isEnabled()
+                    ? new DummyAnimation(end) : new EaseEmphasizedDecelerate(145, item.switchMotion.getValue(), end);
+        }
+        float value = item.switchMotion.getValue();
+        Color onTrack = blend(p.getSecondaryContainer(), p.getPrimary(), .36F);
+        Skia.drawRoundedRect(x, y, 36, 20, 10, blend(p.getSurface(), onTrack, value));
+        if (value < 1) {
+            Skia.drawOutline(x, y, 36, 20, 10, 1, MaterialTheme.alpha(p.getOutline(), 1 - value));
+        }
+        float thumb = x + 10 + 16 * value;
+        Skia.drawCircle(thumb, y + 10, 5.25F + value * 1.25F + (held ? 1 : 0),
+                blend(p.getOutline(), p.getPrimary(), value));
+        if (value > .5F) {
+            Skia.drawFullCenteredText(Icon.CHECK, thumb, y + 10,
+                    MaterialTheme.alpha(p.getOnPrimary(), 2 * value - 1), Fonts.getIcon(10));
+        }
+    }
+
+    private static Color blend(Color a, Color b, float amount) {
+        return new Color(Math.round(Mth.lerp(amount, (float) a.getRed(), b.getRed())),
+                Math.round(Mth.lerp(amount, (float) a.getGreen(), b.getGreen())),
+                Math.round(Mth.lerp(amount, (float) a.getBlue(), b.getBlue())));
+    }
+
+    private float viewportHeight() { return height - GRID_Y - GRID_BOTTOM; }
+    private float cardWidth() { return (width - PADDING * 2 - GAP * (COLUMNS - 1)) / COLUMNS; }
+    private float cardX(int index) { return x + PADDING + index % COLUMNS * (cardWidth() + GAP); }
+    private float cardY(int index, float scroll) { return y + GRID_Y + index / COLUMNS * (CARD_HEIGHT + GAP) + scroll; }
+
+    private float categoryWidth(Category category) {
+        return Fonts.getMedium(14).measureTextWidth(category.getName()) + 30;
+    }
+
+    private Category categoryAt(double mouseX, double mouseY) {
+        float tx = x + PADDING;
+        for (Category category : CATEGORIES) {
+            float w = categoryWidth(category);
+            if (MouseUtils.isInside(mouseX, mouseY, tx, y + TAB_Y - 5, w - 4, 39)) return category;
+            tx += w;
+        }
+        return null;
+    }
+
+    private boolean overGrid(double mouseX, double mouseY) {
+        return MouseUtils.isInside(mouseX, mouseY, x + PADDING, y + GRID_Y, width - PADDING * 2, viewportHeight());
+    }
+
+    private int itemIndex(double mouseX, double mouseY) {
+        if (!overGrid(mouseX, mouseY)) return -1;
+        float scroll = scrollHelper.getValue();
+        int col = (int) ((mouseX - x - PADDING) / (cardWidth() + GAP));
+        int row = (int) ((mouseY - y - GRID_Y - scroll) / (CARD_HEIGHT + GAP));
+        int index = row * COLUMNS + col;
+        if (col < 0 || col >= COLUMNS || row < 0 || index >= filteredItems.size()) return -1;
+        return MouseUtils.isInside(mouseX, mouseY, cardX(index), cardY(index, scroll), cardWidth(), CARD_HEIGHT) ? index : -1;
+    }
+
+    private Item itemAt(double mouseX, double mouseY) {
+        int index = itemIndex(mouseX, mouseY);
+        return index < 0 ? null : filteredItems.get(index);
+    }
+
+    private Hit hit(double mouseX, double mouseY) {
+        int index = itemIndex(mouseX, mouseY);
+        if (index < 0) return null;
+        float ax = cardX(index) + cardWidth() - 52;
+        float top = cardY(index, scrollHelper.getValue());
+        Item item = filteredItems.get(index);
+        if (MouseUtils.isInside(mouseX, mouseY, ax - 4, top + 10, ACTION_SIZE + 8, ACTION_SIZE)) return new Hit(item, true);
+        if (item.hasSettings && MouseUtils.isInside(mouseX, mouseY, ax, top + 64, ACTION_SIZE, ACTION_SIZE)) return new Hit(item, false);
+        return null;
     }
 
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
-        double relativeMouseY = mouseY - scrollHelper.getValue();
-
         super.mousePressed(mouseX, mouseY, button);
-
-        float categoryBarY = y + 56;
-        float categoryBarHeight = 24;
-        float categoryX = x + 26;
-
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            for (Category category : Category.values()) {
-                String categoryName = category.getName();
-                float textWidth = getEstimatedTextWidth(categoryName);
-                float padding = 20.0f;
-                float buttonWidth = textWidth + padding;
-                if (MouseUtils.isInside(mouseX, mouseY, categoryX, categoryBarY, buttonWidth, categoryBarHeight)) {
-                    if (this.selectedCategory != category) {
-                        this.selectedCategory = category;
-                        scrollHelper.reset();
-                    }
-                    return;
-                }
-                categoryX += buttonWidth + 10;
-            }
-        }
-
-        if (!MouseUtils.isInside(mouseX, mouseY, x, y + 88, width, height - 88)) return;
-        for (Item i : filteredItems) {
-            float itemX = i.xAnimation.getValue();
-            float itemY = i.yAnimation.getValue();
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                if (MouseUtils.isInside(mouseX, relativeMouseY, itemX, itemY + 116, 244, 35)) {
-                    i.pressed = true;
-                }
-            }
-        }
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        updateFilteredItems();
+        pressedCategory = categoryAt(mouseX, mouseY);
+        pressed = hit(mouseX, mouseY);
     }
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
         super.mouseReleased(mouseX, mouseY, button);
-        boolean overContent = MouseUtils.isInside(mouseX, mouseY, x, y + 88, width, height - 88);
-        double relativeMouseY = mouseY - scrollHelper.getValue();
-        for (Item i : filteredItems) {
-            Mod m = i.mod;
-            float itemX = i.xAnimation.getValue();
-            float itemY = i.yAnimation.getValue();
-            if (overContent && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                if (MouseUtils.isInside(mouseX, relativeMouseY, itemX, itemY + 116, 244, 35)) {
-                    m.toggle();
-                    if (m.isEnabled()) {
-                        i.pressAnimation.onPressed(mouseX, relativeMouseY, itemX, itemY + 116);
-                    } else {
-                        i.pressAnimation.onReleased(mouseX, relativeMouseY, itemX, itemY + 116);
-                    }
-                }
-                if (MouseUtils.isInside(mouseX, relativeMouseY, itemX, itemY, 244, 116)
-                    && !PupperClient.getInstance().getModManager().getSettingsByMod(m).isEmpty()) {
-                    parent.setCurrentPage(new SettingsImplPage(parent, this.getClass(), m));
-                    this.setTransition(new LeftRightTransition(true));
-                }
-            }
-            i.pressed = false;
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        Category category = pressedCategory;
+        pressedCategory = null;
+        Hit target = pressed;
+        pressed = null;
+        if (category != null && category == categoryAt(mouseX, mouseY)) {
+            selectedCategory = category;
+            updateFilteredItems();
+        } else if (target != null && target.equals(hit(mouseX, mouseY))) {
+            if (target.toggle) target.item.mod.toggle();
+            else parent.setCurrentPage(new SettingsImplPage(parent, ModsPage.class, target.item.mod));
         }
     }
 
     @Override
-    public void onClosed() {
-        this.setTransition(new RightLeftTransition(true));
+    public void mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (overGrid(mouseX, mouseY)) super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
-    private class Item {
-        private final Mod mod;
-        private SimpleAnimation focusAnimation = new SimpleAnimation();
-        private SimpleAnimation xAnimation = new SimpleAnimation();
-        private SimpleAnimation yAnimation = new SimpleAnimation();
-        private PressAnimation pressAnimation = new PressAnimation();
-        private boolean pressed;
+    private record Hit(Item item, boolean toggle) {}
 
-        private Item(Mod mod) {
+    private static class Item {
+        private final Mod mod;
+        private final boolean hasSettings;
+        private Animation switchMotion;
+
+        private Item(Mod mod, boolean hasSettings) {
             this.mod = mod;
-            this.pressed = false;
+            this.hasSettings = hasSettings;
+            switchMotion = new DummyAnimation(mod.isEnabled() ? 1 : 0);
         }
     }
 }

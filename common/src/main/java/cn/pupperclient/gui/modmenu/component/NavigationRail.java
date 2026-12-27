@@ -17,218 +17,120 @@
 
 package cn.pupperclient.gui.modmenu.component;
 
-import java.awt.Color;
-import java.util.ArrayList;
 import java.util.List;
 
 import cn.pupperclient.PupperClient;
-import cn.pupperclient.utils.mouse.ScrollHelper;
-import org.lwjgl.glfw.GLFW;
-
-import cn.pupperclient.animation.Animation;
-import cn.pupperclient.animation.Duration;
 import cn.pupperclient.animation.SimpleAnimation;
-import cn.pupperclient.animation.cubicbezier.impl.EaseStandard;
-import cn.pupperclient.animation.other.DummyAnimation;
 import cn.pupperclient.gui.api.PupperClientGui;
 import cn.pupperclient.gui.api.page.SimplePage;
 import cn.pupperclient.gui.edithud.GuiEditHUD;
 import cn.pupperclient.management.color.api.ColorPalette;
-import cn.pupperclient.management.mod.impl.settings.ModMenuSettings;
+import cn.pupperclient.management.mod.impl.settings.HUDModSettings;
 import cn.pupperclient.skia.Skia;
 import cn.pupperclient.skia.font.Fonts;
 import cn.pupperclient.skia.font.Icon;
 import cn.pupperclient.ui.component.Component;
-import cn.pupperclient.ui.component.handler.impl.ButtonHandler;
-import cn.pupperclient.ui.component.impl.IconButton;
 import cn.pupperclient.ui.theme.MaterialTheme;
-import cn.pupperclient.utils.color.ColorUtils;
 import cn.pupperclient.utils.language.I18n;
+import cn.pupperclient.utils.language.Language;
 import cn.pupperclient.utils.mouse.MouseUtils;
-
-import io.github.humbleui.skija.Font;
-import io.github.humbleui.types.Rect;
+import org.lwjgl.glfw.GLFW;
 
 public class NavigationRail extends Component {
 
-    private final List<Navigation> navigations = new ArrayList<>();
-    private Navigation currentNavigation;
-    private final IconButton editButton;
-    private final ScrollHelper scrollHelper = new ScrollHelper();
-
+    private static final float ROW_HEIGHT = 40;
+    private static final float ROW_GAP = 5;
+    private static final float INSET = 15;
+    private static final int NONE = -1;
     private final PupperClientGui parent;
+    private final List<SimplePage> pages;
+    private final SimpleAnimation selection = new SimpleAnimation();
+    private int selected, pressed = NONE;
 
     public NavigationRail(PupperClientGui parent, float x, float y, float width, float height) {
         super(x, y);
         this.parent = parent;
         this.width = width;
         this.height = height;
-
-        for (SimplePage p : parent.getPages()) {
-            Navigation n = new Navigation(p);
-            if (p.getTitle().equals(parent.getCurrentPage().getTitle())) {
-                currentNavigation = n;
-                n.animation = new EaseStandard(Duration.MEDIUM_3, 0, 1);
-            }
-            navigations.add(n);
-        }
-
-        IconButton.Size buttonSize = IconButton.Size.NORMAL;
-        float buttonY = y + 24;
-
-        editButton = new IconButton(Icon.EDIT, x, buttonY, buttonSize, IconButton.Style.TERTIARY);
-        editButton.setX(x + (width / 2) - (editButton.getWidth() / 2));
-        editButton.setHandler(new ButtonHandler() {
-            @Override
-            public void onAction() {
-                parent.close(new GuiEditHUD(ModMenuSettings.getInstance().getModMenu()));
-            }
-        });
+        pages = List.copyOf(parent.getPages());
+        selected = Math.max(0, pages.indexOf(parent.getCurrentPage()));
     }
 
     @Override
     public void draw(double mouseX, double mouseY) {
-        scrollHelper.onUpdate();
+        ColorPalette p = PupperClient.getInstance().getColorManager().getPalette();
+        Skia.drawLine(x + width - 1, y + 24, x + width - 1, y + height - 24, 1,
+                MaterialTheme.alpha(p.getOutlineVariant(), .54F));
+        drawFlower(x + 35, y + 40, p);
+        Skia.drawHeightCenteredText("Jasmine UI", x + 56, y + 40, p.getOnSurface(), Fonts.getMedium(18));
 
-        ColorPalette palette = PupperClient.getInstance().getColorManager().getPalette();
+        if (HUDModSettings.getInstance().getReducedMotionSetting().isEnabled()) selection.setValue(rowTop(selected));
+        else selection.onTick(rowTop(selected), 19);
+        Skia.drawRoundedRect(x + INSET, selection.getValue(), width - INSET * 2, ROW_HEIGHT, 11, p.getSecondaryContainer());
 
-        float borderRadius = MaterialTheme.SURFACE_RADIUS;
-        Skia.drawRoundedRectVarying(x, y, width, height, borderRadius, 0, 0, borderRadius,
-            MaterialTheme.alpha(palette.getSurfaceContainerLow(), MaterialTheme.opacity() * 0.28F));
-        Skia.drawLine(x + width - 1, y + 20, x + width - 1, y + height - 20, 1,
-            MaterialTheme.alpha(palette.getOutlineVariant(), 0.24F));
-
-        editButton.draw(mouseX, mouseY);
-        Skia.drawCenteredText("HUD", x + width / 2, y + 84, palette.getOnSurfaceVariant(), Fonts.getMedium(10));
-
-        float offsetY = 112;
-        float itemSpacing = 70;
-
-        Skia.save();
-        Skia.clip(x, y + 104, width, height - 112, 0);
-        Skia.translate(0, scrollHelper.getValue());
-
-        double translatedMouseY = mouseY - scrollHelper.getValue();
-
-        for (Navigation n : navigations) {
-            drawMd3NavItem(n, mouseX, translatedMouseY, offsetY, palette);
-            offsetY += itemSpacing;
+        int hover = hit(mouseX, mouseY);
+        for (int i = 0; i < pages.size(); i++) {
+            SimplePage page = pages.get(i);
+            drawRow(i, I18n.get(page.getTitle()), page.getIcon(), hover, p);
         }
-
-        scrollHelper.setMaxScroll(offsetY - 112, height - 112);
-        Skia.restore();
+        Skia.drawLine(x + 20, rowTop(pages.size()) - 9, x + width - 20, rowTop(pages.size()) - 9, 1,
+                MaterialTheme.alpha(p.getOutlineVariant(), .54F));
+        drawRow(pages.size(), I18n.getCurrentLanguage() == Language.CHINESE ? "编辑 HUD" : "Edit HUD", Icon.EDIT, hover, p);
     }
 
-    private void drawMd3NavItem(Navigation n, double mouseX, double mouseY, float offsetY, ColorPalette palette) {
-        SimplePage p = n.page;
-        String title = p.getTitle();
-        String icon = p.getIcon();
-        boolean isSelected = currentNavigation.equals(n);
-
-        Font font = isSelected ? Fonts.getIconFill(24) : Fonts.getIcon(24);
-        Rect bounds = Skia.getTextBounds(icon, font);
-        float iconWidth = bounds.getWidth();
-        float iconHeight = bounds.getHeight();
-
-        Color c0 = isSelected ? palette.getOnSecondaryContainer() : palette.getOnSurfaceVariant();
-        Color c1 = isSelected ? palette.getPrimary() : palette.getOnSurfaceVariant();
-
-        Animation animation = n.animation;
-        float selWidth = 64;
-        float selHeight = 34;
-        boolean focus = MouseUtils.isInside(mouseX, mouseY, x + (width / 2) - (selWidth / 2), y + offsetY, selWidth, selHeight) || n.pressed;
-
-        n.focusAnimation.onTick(focus ? n.pressed ? 0.12F : 0.08F : 0, 8);
-
-        Skia.drawRoundedRect(x + (width / 2) - (selWidth / 2), y + offsetY, selWidth, selHeight, 16, ColorUtils.applyAlpha(palette.getOnSurfaceVariant(), n.focusAnimation.getValue()));
-
-        if (animation.getEnd() != 0 || !animation.isFinished()) {
-            Skia.drawRoundedRect(x + (width / 2) - (selWidth / 2) + (selWidth - selWidth * animation.getValue()) / 2, y + offsetY, selWidth * animation.getValue(), selHeight, 17, MaterialTheme.alpha(palette.getSecondaryContainer(), animation.getValue() * MaterialTheme.opacity()));
+    private void drawFlower(float cx, float cy, ColorPalette p) {
+        for (int i = 0; i < 5; i++) {
+            double angle = i * Math.TAU / 5 - Math.PI / 2;
+            Skia.drawCircle(cx + 5.6F * (float) Math.cos(angle), cy + 5.6F * (float) Math.sin(angle), 2.75F, p.getPrimary());
         }
-
-        Skia.drawText(icon, x + (width / 2) - (iconWidth / 2), y + (offsetY + (selHeight / 2)) - (iconHeight / 2), c0, font);
-        Skia.drawCenteredText(I18n.get(title), x + (width / 2), y + offsetY + selHeight + 6, c1, Fonts.getMedium(12));
+        Skia.drawCircle(cx, cy, 1.75F, p.getPrimary());
     }
 
+    private void drawRow(int index, String title, String icon, int hover, ColorPalette p) {
+        float top = rowTop(index), center = top + ROW_HEIGHT / 2;
+        if (hover == index || pressed == index) {
+            Skia.drawRoundedRect(x + INSET, top, width - INSET * 2, ROW_HEIGHT, 11,
+                    MaterialTheme.alpha(p.getOnSurface(), pressed == index ? .12F : .07F));
+        }
+        boolean active = index == selected;
+        var color = active ? p.getOnSecondaryContainer() : p.getOnSurfaceVariant();
+        Skia.drawFullCenteredText(icon, x + 35, center, color, active ? Fonts.getIconFill(20) : Fonts.getIcon(20));
+        Skia.drawHeightCenteredText(title, x + 56, center, color, active ? Fonts.getMedium(15) : Fonts.getRegular(15));
+    }
+
+    private float rowTop(int index) {
+        return index == pages.size() ? y + height - 53 : y + 78 + index * (ROW_HEIGHT + ROW_GAP);
+    }
+
+    private int hit(double mouseX, double mouseY) {
+        for (int i = 0; i <= pages.size(); i++) {
+            if (MouseUtils.isInside(mouseX, mouseY, x + INSET, rowTop(i), width - INSET * 2, ROW_HEIGHT)) return i;
+        }
+        return NONE;
+    }
 
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
-        editButton.mousePressed(mouseX, mouseY, button);
-        if (!MouseUtils.isInside(mouseX, mouseY, x, y + 104, width, height - 112)) return;
-        double translatedMouseY = mouseY - scrollHelper.getValue();
-        float offsetY = 112;
-        float itemSpacing = 70;
-
-        for (Navigation n : navigations) {
-            float selWidth = 64;
-            float selHeight = 34;
-            float itemX = x + width / 2 - selWidth / 2;
-            float itemY = y + offsetY;
-
-            if (MouseUtils.isInside(mouseX, translatedMouseY, itemX, itemY, selWidth, selHeight) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !currentNavigation.equals(n)) {
-                n.pressed = true;
-            }
-            offsetY += itemSpacing;
-        }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) pressed = hit(mouseX, mouseY);
     }
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
-        editButton.mouseReleased(mouseX, mouseY, button);
-
-        double translatedMouseY = mouseY - scrollHelper.getValue();
-
-        float offsetY = 112;
-        float itemSpacing = 70;
-
-        for (Navigation n : navigations) {
-            float selWidth = 64;
-            float selHeight = 34;
-            float itemX = x + (width / 2) - (selWidth / 2);
-            float itemY = y + offsetY;
-
-            if (MouseUtils.isInside(mouseX, mouseY, x, y + 104, width, height - 112)
-                && MouseUtils.isInside(mouseX, translatedMouseY, itemX, itemY, selWidth, selHeight)
-                && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !currentNavigation.equals(n)) {
-                selectNavigation(n);
-            }
-            n.pressed = false;
-            offsetY += itemSpacing;
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        int target = pressed;
+        pressed = NONE;
+        if (target == NONE || target != hit(mouseX, mouseY)) return;
+        if (target == pages.size()) {
+            parent.close(new GuiEditHUD(parent));
+        } else {
+            selectPage(pages.get(target));
         }
-    }
-
-    @Override
-    public void mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        scrollHelper.onScroll(verticalAmount);
     }
 
     public void selectPage(SimplePage page) {
-        navigations.stream()
-            .filter(navigation -> navigation.page == page)
-            .findFirst()
-            .ifPresent(this::selectNavigation);
-    }
-
-    private void selectNavigation(Navigation navigation) {
-        if (navigation == currentNavigation) {
-            return;
-        }
-        currentNavigation.animation = new EaseStandard(Duration.MEDIUM_3, 1, 0);
-        currentNavigation = navigation;
-        parent.setCurrentPage(navigation.page);
-        currentNavigation.animation = new EaseStandard(Duration.MEDIUM_3, 0, 1);
-    }
-
-    private static class Navigation {
-        private final SimpleAnimation focusAnimation = new SimpleAnimation();
-        private Animation animation;
-        private final SimplePage page;
-        private boolean pressed;
-
-        private Navigation(SimplePage page) {
-            this.page = page;
-            this.animation = new DummyAnimation();
-            this.pressed = false;
-        }
+        int target = pages.indexOf(page);
+        if (target == NONE) return;
+        selected = target;
+        parent.setCurrentPage(page);
     }
 }

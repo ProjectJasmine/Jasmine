@@ -17,6 +17,7 @@
 
 package cn.pupperclient.gui.api;
 
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,22 +25,34 @@ import cn.pupperclient.PupperClient;
 import org.lwjgl.glfw.GLFW;
 
 import cn.pupperclient.animation.Animation;
-import cn.pupperclient.animation.Duration;
 import cn.pupperclient.animation.cubicbezier.impl.EaseEmphasizedDecelerate;
+import cn.pupperclient.animation.cubicbezier.impl.EaseStandard;
+import cn.pupperclient.animation.other.DummyAnimation;
 import cn.pupperclient.gui.api.page.GuiTransition;
 import cn.pupperclient.gui.api.page.SimplePage;
 import cn.pupperclient.management.color.api.ColorPalette;
 import cn.pupperclient.management.config.ConfigType;
+import cn.pupperclient.management.mod.impl.settings.HUDModSettings;
+import cn.pupperclient.management.mod.impl.settings.ModMenuSettings;
 import cn.pupperclient.skia.Skia;
 import cn.pupperclient.ui.component.Component;
 import cn.pupperclient.ui.theme.MaterialTheme;
 
+import io.github.humbleui.types.Point;
+import io.github.humbleui.types.RRect;
 import net.minecraft.client.gui.screens.Screen;
 
 public abstract class PupperClientGui extends SimplePupperClientGui {
-    private static final float MIN_SCREEN_SCALE = 0.96F;
-    private static final int SCREEN_ANIMATION_DURATION = Duration.MEDIUM_1;
-    private static final float SCREEN_CORNER_RADIUS = MaterialTheme.SURFACE_RADIUS;
+    private static final float MIN_SCREEN_SCALE = 0.975F;
+    private static final int OPEN_DURATION = 240;
+    private static final int CLOSE_DURATION = 155;
+    private static final int PAGE_DURATION = 185;
+    private static final float PAGE_TRAVEL = 12;
+    private static final float SCREEN_CORNER_RADIUS = 25;
+    private static final Color LIGHT_MIST = new Color(0xEFF6FF);
+    private static final Color LIGHT_WISTERIA = new Color(0xF1ECFA);
+    private static final Color DARK_MIST = new Color(0x222C3A);
+    private static final Color DARK_WISTERIA = new Color(0x2C2538);
 
     protected List<Component> components = new ArrayList<>();
     protected List<SimplePage> pages;
@@ -48,6 +61,8 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
     protected SimplePage lastPage;
 
     private Animation inOutAnimation;
+    private Animation enteringOffset = new DummyAnimation(0);
+    private Animation leavingOffset = new DummyAnimation(0);
     private boolean closable;
     private boolean closing;
     private Screen nextScreen;
@@ -65,12 +80,14 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
     @Override
     public void init() {
         super.init();
-        inOutAnimation = new EaseEmphasizedDecelerate(SCREEN_ANIMATION_DURATION, 0, 1);
+        inOutAnimation = reducedMotion() ? new DummyAnimation(1) : new EaseEmphasizedDecelerate(OPEN_DURATION, 0, 1);
         closable = true;
         closing = false;
         nextScreen = null;
         lastPage = null;
+        enteringOffset = new DummyAnimation(0);
         if (currentPage != null) {
+            currentPage.setAnimation(new DummyAnimation(1));
             setPageSize(currentPage);
             currentPage.init();
         }
@@ -100,42 +117,19 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
             Skia.setAlpha((int) (animationValue * 255), getX() - 10, getY() - 10,
                     getWidth() + 20, getHeight() + 20);
 
-            MaterialTheme.glassPanel(getX(), getY(), getWidth(), getHeight(), SCREEN_CORNER_RADIUS, palette);
+            drawWindow(palette);
             Skia.save();
             Skia.clip(getX(), getY(), getWidth(), getHeight(), SCREEN_CORNER_RADIUS);
 
-            if (currentPage != null && lastPage == null) {
-                currentPage.draw(contentMouseX, contentMouseY);
-            }
-
-            if (currentPage != null && lastPage != null) {
-
+            if (lastPage != null) {
                 GuiTransition currentTransition = currentPage.getTransition();
-                GuiTransition lastTransition = lastPage.getTransition();
-
-                if (currentTransition != null && currentTransition.isConsecutive()) {
-
-                    Skia.save();
-                    float[] offset = getTransitionOffset(lastTransition, lastPage);
-                    float offsetX = offset[0] * getWidth();
-                    float offsetY = offset[1] * getHeight();
-                    Skia.translate(offsetX, offsetY);
-                    lastPage.draw(contentMouseX - offsetX, contentMouseY - offsetY);
-                    Skia.restore();
-                }
-
-                Skia.save();
-                float[] offset = getTransitionOffset(currentTransition, currentPage);
-                float offsetX = offset[0] * getWidth();
-                float offsetY = offset[1] * getHeight();
-                Skia.translate(offsetX, offsetY);
-                currentPage.draw(contentMouseX - offsetX, contentMouseY - offsetY);
-                Skia.restore();
-
                 if (lastPage.getAnimation().isFinished()) {
                     lastPage = null;
+                } else if (currentTransition != null && currentTransition.isConsecutive()) {
+                    drawPage(lastPage, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY);
                 }
             }
+            if (currentPage != null) drawPage(currentPage, contentMouseX, contentMouseY);
 
             for (Component c : components) {
                 c.draw(contentMouseX, contentMouseY);
@@ -145,6 +139,44 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
             Skia.getCanvas().restoreToCount(saveCount);
         }
 
+    }
+
+    private void drawWindow(ColorPalette palette) {
+        float x = getX(), y = getY(), width = getWidth(), height = getHeight();
+        float opacity = MaterialTheme.opacity();
+        ModMenuSettings settings = ModMenuSettings.getInstance();
+        if (opacity > 0 && opacity < 1 && settings != null && settings.getBlurSetting().isEnabled()) {
+            Skia.drawBackdropBlur(x, y, width, height, SCREEN_CORNER_RADIUS,
+                    settings.getBlurIntensitySetting().getValue() * .3f);
+        }
+        if (opacity > 0) {
+            Skia.drawShadow(x, y, width, height, SCREEN_CORNER_RADIUS);
+            boolean dark = palette.isDarkMode();
+            // One quiet gradient belongs to the window; cards and controls keep their Material roles.
+            Skia.getCanvas().drawGradient(RRect.makeXYWH(x, y, width, height, SCREEN_CORNER_RADIUS),
+                    new Point(x, y), new Point(x + width, y + height), new int[] {
+                        MaterialTheme.alpha(dark ? DARK_MIST : LIGHT_MIST, opacity).getRGB(),
+                        MaterialTheme.alpha(dark ? DARK_WISTERIA : LIGHT_WISTERIA, opacity).getRGB()
+                    }, new float[] {0, 1}, 0);
+            Skia.drawOutline(x, y, width, height, SCREEN_CORNER_RADIUS, 1,
+                    MaterialTheme.alpha(palette.getOutline(), opacity * .32f));
+        }
+    }
+
+    private void drawPage(SimplePage page, double mouseX, double mouseY) {
+        float opacity = page.getAnimation().getValue();
+        if (opacity <= 0) return;
+        float offset = getTransitionOffset(page);
+        int count = Skia.getCanvas().getSaveCount();
+        Skia.save();
+        try {
+            Skia.clip(page.getX(), page.getY(), page.getWidth(), page.getHeight(), 0);
+            Skia.setAlpha(Math.round(opacity * 255), page.getX(), page.getY(), page.getWidth(), page.getHeight());
+            Skia.translate(offset, 0);
+            page.draw(mouseX - offset, mouseY);
+        } finally {
+            Skia.getCanvas().restoreToCount(count);
+        }
     }
 
     @Override
@@ -266,7 +298,7 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
         if (!closing && inOutAnimation.getEnd() == 1) {
             this.nextScreen = nextScreen;
             closing = true;
-            inOutAnimation = new EaseEmphasizedDecelerate(SCREEN_ANIMATION_DURATION, 1, 0);
+            inOutAnimation = reducedMotion() ? new DummyAnimation(0) : new EaseStandard(CLOSE_DURATION, inOutAnimation.getValue(), 0);
             client.execute(() -> {
                 PupperClient.getInstance().getConfigManager().save(ConfigType.MOD);
             });
@@ -300,11 +332,26 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
             return;
         }
 
+        float outgoingOpacity = currentPage.getAnimation().getValue();
+        float outgoingOffset = enteringOffset.getValue();
+        GuiTransition transition = currentPage.getTransition();
+        boolean returning = page == lastPage && transition != null && transition.isConsecutive();
+        float returningOpacity = returning ? page.getAnimation().getValue() : 0;
+        float incomingOffset = returning ? leavingOffset.getValue() : PAGE_TRAVEL;
         lastPage = currentPage;
         currentPage.onClosed();
         this.currentPage = page;
-        currentPage.setAnimation(new EaseEmphasizedDecelerate(Duration.MEDIUM_1, 0, 1));
-        lastPage.setAnimation(new EaseEmphasizedDecelerate(Duration.MEDIUM_1, 1, 0));
+        closable = true;
+        if (reducedMotion()) {
+            currentPage.setAnimation(new DummyAnimation(1));
+            enteringOffset = new DummyAnimation(0);
+            lastPage = null;
+        } else {
+            currentPage.setAnimation(new EaseEmphasizedDecelerate(PAGE_DURATION, returningOpacity, 1));
+            lastPage.setAnimation(new EaseStandard(PAGE_DURATION, outgoingOpacity, 0));
+            enteringOffset = new EaseEmphasizedDecelerate(PAGE_DURATION, incomingOffset, 0);
+            leavingOffset = new EaseStandard(PAGE_DURATION, outgoingOffset, returning ? PAGE_TRAVEL : -PAGE_TRAVEL);
+        }
 
         setPageSize(currentPage);
         currentPage.init();
@@ -356,7 +403,9 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
     private float getLayoutScale() {
         float availableWidth = Math.max(1, client.getWindow().getWidth() - 32);
         float availableHeight = Math.max(1, client.getWindow().getHeight() - 32);
-        return Math.min(1, Math.min(availableWidth / getWidth(), availableHeight / getHeight()));
+        float preferred = Math.clamp(Math.max(client.getWindow().getWidth() / 1280F,
+                (float) client.getWindow().getGuiScale() / 2.5F), 1, 2.5F);
+        return Math.min(preferred, Math.min(availableWidth / getWidth(), availableHeight / getHeight()));
     }
 
     private double toContentMouseX(double mouseX, float screenScale) {
@@ -370,18 +419,19 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
     }
 
     private double[] toCurrentPageMouse(double mouseX, double mouseY) {
-        if (currentPage == null || lastPage == null) {
+        if (currentPage == null) {
             return new double[] { mouseX, mouseY };
         }
-        float[] offset = getTransitionOffset(currentPage.getTransition(), currentPage);
-        return new double[] {
-                mouseX - offset[0] * getWidth(),
-                mouseY - offset[1] * getHeight()
-        };
+        return new double[] { mouseX - getTransitionOffset(currentPage), mouseY };
     }
 
-    private float[] getTransitionOffset(GuiTransition transition, SimplePage page) {
-        return transition == null ? new float[] { 0, 0 } : transition.onTransition(page.getAnimation());
+    private float getTransitionOffset(SimplePage page) {
+        return (page == currentPage ? enteringOffset : leavingOffset).getValue();
+    }
+
+    private boolean reducedMotion() {
+        HUDModSettings settings = HUDModSettings.getInstance();
+        return settings != null && settings.getReducedMotionSetting().isEnabled();
     }
 
     public abstract List<SimplePage> createPages();
