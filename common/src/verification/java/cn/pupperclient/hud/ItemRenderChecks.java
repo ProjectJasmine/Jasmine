@@ -40,15 +40,18 @@ import static org.objectweb.asm.Opcodes.*;
 
 /** Headless policy and bytecode checks. Does not initialize Minecraft or measure frame rate. */
 public final class ItemRenderChecks {
-    private static final String ITEM = "net/minecraft/client/renderer/item/";
+    private static final String RENDERER = "net/minecraft/client/renderer/";
+    private static final String ITEM = RENDERER + "item/";
     private static final String ENTITY_RENDERER = "net/minecraft/client/renderer/entity/EntityRenderer";
     private static final String STATE = "net/minecraft/client/renderer/entity/state/EntityRenderState";
     private static final String CLUSTER = "net/minecraft/client/renderer/entity/state/ItemClusterRenderState";
     private static final String STACK = "net/minecraft/world/item/ItemStack";
     private static final String ENTITY = "net/minecraft/world/entity/Entity";
     private static final String LAYER = ITEM + "ItemStackRenderState$LayerRenderState";
-    private static final String SUBMIT = "(Lcom/mojang/blaze3d/vertex/PoseStack;"
-            + "Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V";
+    private static final String ITEM_QUADS = "net/minecraft/client/resources/model/geometry/ItemQuads";
+    private static final String COLLECTOR = RENDERER + "SubmitNodeCollector";
+    private static final String POSE_STACK = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+    private static final String SUBMIT = "(" + POSE_STACK + "L" + COLLECTOR + ";III)V";
     private static final AtomicInteger CHECKS = new AtomicInteger();
 
     private ItemRenderChecks() {}
@@ -58,8 +61,9 @@ public final class ItemRenderChecks {
         checkThreadIsolation();
         checkMinecraftContracts();
         checkItemSubmitContracts();
+        checkHeldItemHooks();
         System.out.printf("Item rendering checks passed: %d assertions covering shadow-budget boundaries, "
-                + "world/disable reset, thread isolation, exact 26.2 mixin targets, static-model inputs and "
+                + "world/disable reset, thread isolation, mixin targets, static-model inputs, item phases, "
                 + "read-only model submission and contiguous vertex buffers. Minecraft was not initialized; "
                 + "these are not in-game FPS measurements.%n",
                 CHECKS.get());
@@ -180,6 +184,7 @@ public final class ItemRenderChecks {
         resolver.method("getItemModel", "(Lnet/minecraft/resources/Identifier;)L" + ITEM + "ItemModel;", ACC_PRIVATE);
         ClassInfo cuboid = read(ITEM + "CuboidItemModelWrapper");
         cuboid.field("tints", "Ljava/util/List;", ACC_PRIVATE | ACC_FINAL);
+        cuboid.field("itemQuads", "L" + ITEM_QUADS + ";", ACC_PRIVATE | ACC_FINAL);
         ClassInfo cluster = read(CLUSTER);
         cluster.field("item", "L" + ITEM + "ItemStackRenderState;", ACC_PUBLIC | ACC_FINAL);
         cluster.field("count", "I", ACC_PUBLIC);
@@ -220,14 +225,29 @@ public final class ItemRenderChecks {
         checkStaticCuboidInputs(cuboid);
         checkReadOnlySubmit(read(ITEM + "ItemStackRenderState").method("submit", SUBMIT, ACC_PUBLIC));
         ClassInfo layer = read(LAYER);
-        checkReadOnlySubmit(layer.method("submit", SUBMIT, ACC_PRIVATE));
+        layer.field("quads", "L" + ITEM_QUADS + ";", ACC_PRIVATE);
+        MethodInfo layerSubmit = layer.method("submit", SUBMIT, ACC_PRIVATE);
+        checkReadOnlySubmit(layerSubmit);
+        String submission = "(" + POSE_STACK + "Lnet/minecraft/world/item/ItemDisplayContext;III[IL"
+                + ITEM_QUADS + ";L" + ITEM + "ItemStackRenderState$FoilType;)V";
+        layerSubmit.requireCall(COLLECTOR, "submitItem", submission);
         checkReadOnlySubmit(layer.method("applyTransform", "(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;)V", ACC_PRIVATE));
+        String collection = RENDERER + "SubmitNodeCollection";
+        MethodInfo phases = read(collection).method("submitItem", submission, ACC_PUBLIC);
+        checkReadOnlySubmit(phases);
+        for (String quadSet : List.of("solid", "translucent", "all")) {
+            phases.requireCall(ITEM_QUADS, quadSet, "()Ljava/util/List;");
+        }
+        for (String phase : List.of("solid", "translucentBlocksAndItems", "outline")) {
+            require(phases.reads(collection, phase), "Item submission no longer uses phase: " + phase);
+        }
     }
 
     private static void checkStaticCuboidInputs(ClassInfo cuboid) {
         MethodInfo update = cuboid.method("update", "(L" + ITEM + "ItemStackRenderState;L" + STACK + ";L" + ITEM
                 + "ItemModelResolver;Lnet/minecraft/world/item/ItemDisplayContext;Lnet/minecraft/client/multiplayer/ClientLevel;"
                 + "Lnet/minecraft/world/entity/ItemOwner;I)V", ACC_PUBLIC);
+        update.requireCall(LAYER, "setQuads", "(L" + ITEM_QUADS + ";)V");
         int foilCall = update.requireCall(STACK, "hasFoil", "()Z");
         int tintCall = update.requireCall("java/util/List", "isEmpty", "()Z");
         int foilEnd = update.branchTargetAfter(foilCall, IFEQ);
@@ -268,6 +288,9 @@ public final class ItemRenderChecks {
         String type = "net/minecraft/client/renderer/rendertype/RenderType";
         String vertex = "com/mojang/blaze3d/vertex/VertexConsumer";
         String instance = "com/mojang/blaze3d/vertex/QuadInstance";
+        String quad = "net/minecraft/client/resources/model/geometry/BakedQuad";
+        String pose = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;";
+        String vertexFormat = "Lcom/mojang/renderpearl/api/vertex/VertexFormat;";
         String getter = "(L" + type + ";)L" + vertex + ";";
         String descriptor = "(L" + feature + "$Submit;)V";
         ClassInfo renderer = read(feature);
@@ -277,12 +300,19 @@ public final class ItemRenderChecks {
         main.requireCall(instance, "setLightCoords", "(I)V");
         main.requireCall(instance, "setOverlayCoords", "(I)V");
         main.requireCall(instance, "setColor", "(I)V");
-        main.requireCall(vertex, "putBakedQuad", "(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;"
-                + "Lnet/minecraft/client/resources/model/geometry/BakedQuad;L" + instance + ";)V");
-        MethodInfo dispatch = renderer.method("prepareSubmit", "(L" + feature + "$Submit;Z)V", ACC_PRIVATE);
-        dispatch.requireCall(feature, "prepareMainSubmit", descriptor);
-        dispatch.requireCall(feature, "prepareFoilSubmit", descriptor);
-        dispatch.requireCall(feature, "prepareOutlineSubmit", descriptor);
+        for (String material : List.of("itemRenderType", "itemGlintRenderType", "itemGlintSpecialRenderType")) {
+            main.requireCall(quad + "$MaterialInfo", material, "()L" + type + ";");
+        }
+        main.requireCall(vertex, "putBakedQuad", "(" + pose + "L" + quad + ";L" + instance + ";)V");
+        main.requireCall(vertex, "putBakedQuadWithGlint", "(" + pose + "L" + quad + ";L" + instance + ";" + pose + ")V");
+        MethodInfo dispatch = renderer.method("prepareSubmit", descriptor, ACC_PRIVATE);
+        int outlineCheck = dispatch.requireCall(feature + "$Submit", "outlineColor", "()I");
+        int outline = dispatch.requireCall(feature, "prepareOutlineSubmit", descriptor);
+        int firstMain = dispatch.requireCall(feature, "prepareMainSubmit", descriptor);
+        require(outlineCheck < outline && outline < firstMain, "Item phase dispatch must check the outline before the main pass");
+        int mainStart = dispatch.branchTargetAfter(outlineCheck, IFEQ);
+        require(outline < mainStart && mainStart <= firstMain,
+                "Main item submit must be reached only when there is no outline");
         read(base).method("getVertexBuilder", getter, ACC_PROTECTED | ACC_FINAL);
         ClassInfo group = read(base + "$Group");
         group.field("lastRenderType", "L" + type + ";", ACC_PRIVATE);
@@ -296,8 +326,28 @@ public final class ItemRenderChecks {
                         + "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/caffeinemc/mods/sodium/client/model/quad/BakedQuadView;"
                         + "L" + instance + ";)V", ACC_PUBLIC | ACC_STATIC);
         sodium.requireCall("net/caffeinemc/mods/sodium/api/math/MatrixHelper", "transformNormal", "(Lorg/joml/Matrix3f;ZI)I");
-        sodium.requireCall("net/caffeinemc/mods/sodium/api/vertex/buffer/VertexBufferWriter", "push",
-                "(Lorg/lwjgl/system/MemoryStack;JILcom/mojang/blaze3d/vertex/VertexFormat;)V");
+        sodium.requireCall("net/caffeinemc/mods/sodium/api/vertex/buffer/VertexBufferWriter", "sodium$push",
+                "(Lorg/lwjgl/system/MemoryStack;JI" + vertexFormat + ")V");
+        read("net/caffeinemc/mods/sodium/mixin/features/render/immediate/buffer_builder/intrinsics/BufferBuilderMixin")
+                .method("putBakedQuad", "(" + pose + "L" + quad + ";L" + instance + ";)V", ACC_PUBLIC)
+                .requireCall("net/caffeinemc/mods/sodium/api/texture/SpriteUtil", "markSpriteActive",
+                        "(L" + RENDERER + "texture/TextureAtlasSprite;)V");
+    }
+
+    private static void checkHeldItemHooks() throws IOException {
+        String level = RENDERER + "state/level/";
+        String renderer = RENDERER + "FirstPersonHandsAndItemsRenderer";
+        MethodInfo hand = read(renderer).method("submitArmWithItem", "(L" + level + "PlayerRenderState;L"
+                + level + "FirstPersonHandsAndItemsRenderState;FFLnet/minecraft/world/InteractionHand;FL"
+                + STACK + ";F" + POSE_STACK + "L" + COLLECTOR + ";I)V", ACC_PRIVATE);
+        hand.requireCallCount(ITEM + "ItemStackRenderState", "submit", SUBMIT, 2);
+        String transform = "(" + POSE_STACK + "Lnet/minecraft/world/entity/HumanoidArm;F)V";
+        hand.requireCallCount(renderer, "applyItemArmTransform", transform, 5);
+        read(renderer).method("applyItemArmAttackTransform", transform, ACC_PRIVATE);
+        read(level + "PlayerRenderState").field("avatarRenderState", "L" + RENDERER + "entity/state/AvatarRenderState;", ACC_PUBLIC);
+        read(RENDERER + "entity/state/ArmedEntityRenderState").field("mainArm", "Lnet/minecraft/world/entity/HumanoidArm;", ACC_PUBLIC);
+        read(RENDERER + "ScreenEffectRenderer").method("submitWater", "(L" + level + "PlayerRenderState$WaterOverlay;"
+                + POSE_STACK + "L" + COLLECTOR + ";)V", ACC_PRIVATE | ACC_STATIC);
     }
 
     private static void checkReadOnlySubmit(MethodInfo method) {
@@ -391,8 +441,17 @@ public final class ItemRenderChecks {
         }
         private int branchTargetAfter(int call, int opcode) {
             Instruction branch = instructions.get(call + 1);
-            require(branch.opcode == opcode && labels.containsKey(branch.target), "Static-model branch guard changed in " + name);
+            require(branch.opcode == opcode && labels.containsKey(branch.target), "Branch guard changed in " + name);
             return labels.get(branch.target);
+        }
+        private void requireCallCount(String owner, String method, String descriptor, int expected) {
+            long count = instructions.stream().filter(i -> i.opcode >= INVOKEVIRTUAL && i.opcode <= INVOKEINTERFACE
+                    && owner.equals(i.owner) && method.equals(i.name) && descriptor.equals(i.descriptor)).count();
+            require(count == expected, name + " calls " + owner + "." + method + " " + count + " times, expected " + expected);
+        }
+        private boolean reads(String owner, String field) {
+            return instructions.stream().anyMatch(instruction -> instruction.opcode == GETFIELD
+                    && owner.equals(instruction.owner) && field.equals(instruction.name));
         }
         private boolean writes(String owner, String field) {
             return instructions.stream().anyMatch(instruction -> instruction.opcode == PUTFIELD

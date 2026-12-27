@@ -23,7 +23,7 @@ import cn.pupperclient.skia.font.Fonts;
 import cn.pupperclient.skia.font.Icon;
 import cn.pupperclient.ui.theme.MaterialTheme;
 import java.util.List;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Menus consume outside clicks, preserving the selection and preventing accidental playback. */
 public final class MusicPopupMenu {
@@ -44,12 +44,12 @@ public final class MusicPopupMenu {
         return Math.clamp(offset + (int) ((my - box.y() - 8) / 48), 0, items.size() - 1);
     }
     public void mousePressed(double mx, double my, int button) {
-        pressed = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? at(mx, my) : -1;
+        pressed = button == InputConstants.MOUSE_BUTTON_LEFT ? at(mx, my) : -1;
         if (pressed < 0) close();
     }
     public void mouseReleased(double mx, double my, int button) {
         int action = pressed; pressed = -1;
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && action >= 0 && action == at(mx, my)) activate(action);
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && action >= 0 && action == at(mx, my)) activate(action);
     }
     private void activate(int index) {
         Item item = items.get(index);
@@ -58,10 +58,10 @@ public final class MusicPopupMenu {
     }
     public boolean keyPressed(int key) {
         if (!isOpen()) return false;
-        if (key == GLFW.GLFW_KEY_ESCAPE) close();
-        else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) activate(focus);
-        else if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
-            int direction = key == GLFW.GLFW_KEY_UP ? -1 : 1;
+        if (key == InputConstants.KEY_ESCAPE) close();
+        else if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) activate(focus);
+        else if (key == InputConstants.KEY_UP || key == InputConstants.KEY_DOWN) {
+            int direction = key == InputConstants.KEY_UP ? -1 : 1;
             for (int i = 0; i < items.size(); i++) {
                 focus = Math.floorMod(focus + direction, items.size());
                 if (items.get(focus).enabled()) break;

@@ -26,6 +26,7 @@ import cn.pupperclient.ui.theme.MaterialTheme;
 import cn.pupperclient.ui.theme.MaterialControls;
 import cn.pupperclient.utils.math.MathUtils;
 import cn.pupperclient.utils.mouse.MouseUtils;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class Slider extends Component {
 
@@ -74,7 +75,7 @@ public class Slider extends Component {
 
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
-        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == 0) {
+        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = true;
         }
     }

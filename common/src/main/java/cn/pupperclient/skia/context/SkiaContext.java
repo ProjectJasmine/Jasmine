@@ -20,7 +20,7 @@ package cn.pupperclient.skia.context;
 import cn.pupperclient.PupperLogger;
 import cn.pupperclient.ui.render.BlazeUiRenderer;
 import cn.pupperclient.ui.render.UiCanvas;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import java.util.function.Consumer;
 
 /** Legacy drawing entry point backed exclusively by Blaze3D GPU resources. */

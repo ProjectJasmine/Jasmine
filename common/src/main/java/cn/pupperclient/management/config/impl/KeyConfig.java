@@ -19,6 +19,8 @@ package cn.pupperclient.management.config.impl;
 
 import cn.pupperclient.PupperClient;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.platform.InputConstants;
 import cn.pupperclient.management.config.Config;
 import cn.pupperclient.management.config.ConfigType;
 import cn.pupperclient.management.mod.Mod;
@@ -56,7 +58,8 @@ public class KeyConfig extends Config {
 
                     try {
                         if (modKeybinds.has(savedKey) && modKeybinds.get(savedKey).isJsonPrimitive()) {
-                            int keyCode = modKeybinds.get(savedKey).getAsInt();
+                            int keyCode = readKey(modKeybinds.getAsJsonPrimitive(savedKey));
+                            if (keyCode == 0) continue;
 
                             // Older builds saved the translated display name; resolve it so an
                             // existing installation keeps its keybinds through the migration.
@@ -98,7 +101,8 @@ public class KeyConfig extends Config {
             for (Mod mod : modManager.getMods()) {
                 try {
                     if (mod.getKeybind() != 0) {
-                        modKeybinds.addProperty(ModNames.configKey(mod), mod.getKeybind());
+                        modKeybinds.addProperty(ModNames.configKey(mod),
+                            InputConstants.Type.KEYBOARD.getOrCreate(mod.getKeybind()).getName());
                         savedCount++;
                     }
                 } catch (Exception e) {
@@ -112,7 +116,7 @@ public class KeyConfig extends Config {
                 jsonObject.add("modKeybinds", modKeybinds);
             }
 
-            jsonObject.addProperty("configVersion", "1.1");
+            jsonObject.addProperty("configVersion", "1.2");
             jsonObject.addProperty("lastSaved", System.currentTimeMillis());
             jsonObject.addProperty("totalModKeybinds", savedCount);
 
@@ -166,38 +170,21 @@ public class KeyConfig extends Config {
         return sb.toString();
     }
 
-    // 将键码转换为可读的键名
-    private String getKeyName(int keyCode) {
-        if (keyCode == 0) return "NONE";
-
-        // 常见按键映射
-        switch (keyCode) {
-            case 32: return "SPACE";
-            case 256: return "ESCAPE";
-            case 257: return "ENTER";
-            case 258: return "TAB";
-            case 259: return "BACKSPACE";
-            case 260: return "INSERT";
-            case 261: return "DELETE";
-            case 262: return "RIGHT";
-            case 263: return "LEFT";
-            case 264: return "DOWN";
-            case 265: return "UP";
-            case 340: return "LEFT_SHIFT";
-            case 341: return "LEFT_CONTROL";
-            case 342: return "LEFT_ALT";
-            case 344: return "RIGHT_SHIFT";
-            case 345: return "RIGHT_CONTROL";
-            case 346: return "RIGHT_ALT";
-            default:
-                if (keyCode >= 65 && keyCode <= 90) {
-                    return Character.toString((char) keyCode);
-                } else if (keyCode >= 48 && keyCode <= 57) {
-                    return "NUM_" + (keyCode - 48);
-                } else if (keyCode >= 290 && keyCode <= 301) {
-                    return "F" + (keyCode - 289);
-                }
-                return "KEY_" + keyCode;
+    private static int readKey(JsonPrimitive stored) {
+        if (stored.isNumber()) {
+            int legacy = stored.getAsInt();
+            int mapped = LegacyInput.keyboard(legacy);
+            if (mapped == 0 && legacy != 0) {
+                PupperClient.LOGGER.warn("Legacy command keybind {} must be rebound for SDL", legacy);
+            }
+            return mapped;
         }
+        InputConstants.Key key = InputConstants.getKey(stored.getAsString());
+        if (key.getType() != InputConstants.Type.KEYBOARD) throw new IllegalArgumentException("Expected a keyboard binding");
+        return key.getValue();
+    }
+
+    private String getKeyName(int keyCode) {
+        return InputConstants.Type.KEYBOARD.getOrCreate(keyCode).getDisplayName().getString();
     }
 }

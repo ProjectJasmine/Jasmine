@@ -25,7 +25,7 @@ import cn.pupperclient.management.music.MusicQueue;
 import cn.pupperclient.management.music.MusicTrack;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Reproduces playlist changes during loading and pointer/keyboard menu interactions without Minecraft. */
 public final class MusicInteractionChecks {
@@ -92,22 +92,22 @@ public final class MusicInteractionChecks {
             new MusicPopupMenu.Item("Play", "", true, false, calls::incrementAndGet),
             new MusicPopupMenu.Item("Next", "", true, false, () -> calls.addAndGet(10)));
         MusicPopupMenu menu = new MusicPopupMenu(); menu.open(100, 100, items);
-        menu.mousePressed(120, 130, GLFW.GLFW_MOUSE_BUTTON_LEFT); menu.mouseReleased(120, 130, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        menu.mousePressed(120, 130, InputConstants.MOUSE_BUTTON_LEFT); menu.mouseReleased(120, 130, InputConstants.MOUSE_BUTTON_LEFT);
         require(calls.get() == 0 && menu.isOpen(), "Disabled menu action ran or closed the menu");
-        menu.mousePressed(120, 175, GLFW.GLFW_MOUSE_BUTTON_LEFT); menu.mouseReleased(120, 175, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        menu.mousePressed(120, 175, InputConstants.MOUSE_BUTTON_LEFT); menu.mouseReleased(120, 175, InputConstants.MOUSE_BUTTON_LEFT);
         require(calls.get() == 1 && !menu.isOpen(), "Click failed to activate the intended row exactly once");
         menu.open(100, 100, items);
-        menu.mousePressed(120, 175, GLFW.GLFW_MOUSE_BUTTON_LEFT); menu.mouseReleased(120, 225, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        menu.mousePressed(120, 175, InputConstants.MOUSE_BUTTON_LEFT); menu.mouseReleased(120, 225, InputConstants.MOUSE_BUTTON_LEFT);
         require(calls.get() == 1 && menu.isOpen(), "Dragging between menu rows activated an unintended action");
-        menu.mousePressed(0, 0, GLFW.GLFW_MOUSE_BUTTON_LEFT); menu.mouseReleased(120, 175, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        menu.mousePressed(0, 0, InputConstants.MOUSE_BUTTON_LEFT); menu.mouseReleased(120, 175, InputConstants.MOUSE_BUTTON_LEFT);
         require(calls.get() == 1 && !menu.isOpen(), "Outside press clicked through on release");
-        menu.open(100, 100, items); menu.keyPressed(GLFW.GLFW_KEY_ENTER);
+        menu.open(100, 100, items); menu.keyPressed(InputConstants.KEY_RETURN);
         require(calls.get() == 2, "Keyboard initial focus did not skip a disabled action");
-        menu.open(100, 100, items); menu.keyPressed(GLFW.GLFW_KEY_UP); menu.keyPressed(GLFW.GLFW_KEY_ENTER);
+        menu.open(100, 100, items); menu.keyPressed(InputConstants.KEY_UP); menu.keyPressed(InputConstants.KEY_RETURN);
         require(calls.get() == 12, "Keyboard navigation failed to wrap past disabled actions");
-        menu.open(100, 100, items); require(menu.keyPressed(GLFW.GLFW_KEY_ESCAPE) && !menu.isOpen(), "Escape did not dismiss just the menu");
-        require(!menu.keyPressed(GLFW.GLFW_KEY_ENTER) && calls.get() == 12, "Closed menu consumed or activated keyboard actions");
-        menu.open(100, 100, items); menu.mousePressed(120, 175, GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        menu.open(100, 100, items); require(menu.keyPressed(InputConstants.KEY_ESCAPE) && !menu.isOpen(), "Escape did not dismiss just the menu");
+        require(!menu.keyPressed(InputConstants.KEY_RETURN) && calls.get() == 12, "Closed menu consumed or activated keyboard actions");
+        menu.open(100, 100, items); menu.mousePressed(120, 175, InputConstants.MOUSE_BUTTON_RIGHT);
         require(!menu.isOpen() && calls.get() == 12, "Secondary press unexpectedly activated a menu action");
         AtomicInteger choice = new AtomicInteger(-1);
         var many = java.util.stream.IntStream.range(0, 24).mapToObj(i -> new MusicPopupMenu.Item("Playlist " + i, "", true, false, () -> choice.set(i))).toList();
@@ -115,16 +115,16 @@ public final class MusicInteractionChecks {
         double firstRowY = longPopup.y() + 32, lastRowY = firstRowY + 9 * 48;
         menu.open(100, 100, many);
         for (int i = 0; i < 18; i++) menu.mouseScrolled(120, firstRowY, -1);
-        menu.mousePressed(120, firstRowY, GLFW.GLFW_MOUSE_BUTTON_LEFT); menu.mouseReleased(120, firstRowY, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        menu.mousePressed(120, firstRowY, InputConstants.MOUSE_BUTTON_LEFT); menu.mouseReleased(120, firstRowY, InputConstants.MOUSE_BUTTON_LEFT);
         require(choice.get() == 14, "Scrolling a long playlist picker activated the wrong song list");
-        menu.open(100, 100, many); menu.keyPressed(GLFW.GLFW_KEY_UP); menu.keyPressed(GLFW.GLFW_KEY_ENTER);
+        menu.open(100, 100, many); menu.keyPressed(InputConstants.KEY_UP); menu.keyPressed(InputConstants.KEY_RETURN);
         require(choice.get() == 23, "Long-menu keyboard wrap lost the last playlist");
         var disabledPrefix = java.util.stream.IntStream.range(0, 16).mapToObj(i -> new MusicPopupMenu.Item("Playlist " + i, "", i == 15, false, () -> choice.set(i))).toList();
         menu.open(100, 100, disabledPrefix);
-        menu.mousePressed(120, lastRowY, GLFW.GLFW_MOUSE_BUTTON_LEFT); menu.mouseReleased(120, lastRowY, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        menu.mousePressed(120, lastRowY, InputConstants.MOUSE_BUTTON_LEFT); menu.mouseReleased(120, lastRowY, InputConstants.MOUSE_BUTTON_LEFT);
         require(choice.get() == 15 && !menu.isOpen(), "Initial menu focus hid the first enabled action beyond ten rows");
-        menu.open(100, 100, many); menu.mousePressed(120, firstRowY, GLFW.GLFW_MOUSE_BUTTON_LEFT);
-        menu.mouseScrolled(120, firstRowY, -1); menu.mouseReleased(120, firstRowY, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        menu.open(100, 100, many); menu.mousePressed(120, firstRowY, InputConstants.MOUSE_BUTTON_LEFT);
+        menu.mouseScrolled(120, firstRowY, -1); menu.mouseReleased(120, firstRowY, InputConstants.MOUSE_BUTTON_LEFT);
         require(choice.get() == 15 && menu.isOpen(), "Scrolling between press and release activated another playlist");
         System.out.println("Music interaction checks passed: " + checks + " assertions; list context, queue editing, stale requests, popup geometry and pointer/keyboard actions.");
     }

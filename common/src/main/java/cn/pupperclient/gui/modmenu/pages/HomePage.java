@@ -23,7 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.PupperClient;
 import cn.pupperclient.animation.SimpleAnimation;
@@ -234,7 +234,7 @@ public class HomePage extends SimplePage {
 
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) {
             return;
         }
         pressedAction = quickActions.stream().filter(action -> action.contains(mouseX, mouseY))
@@ -243,7 +243,7 @@ public class HomePage extends SimplePage {
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && pressedAction != null && pressedAction.contains(mouseX, mouseY)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && pressedAction != null && pressedAction.contains(mouseX, mouseY)) {
             if (pressedAction.target == null) {
                 net.minecraft.client.Minecraft.getInstance().gui.setScreen(new MusicPlayGui());
             } else if (parent instanceof GuiModMenu menu) {

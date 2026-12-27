@@ -20,7 +20,6 @@ package cn.pupperclient.mixin.core.minecraft.client.gui;
 import cn.pupperclient.gui.tooltip.ContainerPreview;
 import cn.pupperclient.utils.system.OS;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -29,7 +28,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -70,11 +68,10 @@ public abstract class MixinContainerPreview extends Screen {
     }
 
     @Unique private boolean pupper$controlDown() {
-        Window window = minecraft.getWindow();
         return OS.isMacOS()
-            ? InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SUPER)
-                || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SUPER)
-            : InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL)
-                || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL);
+            ? InputConstants.isKeyDown(InputConstants.KEY_LGUI)
+                || InputConstants.isKeyDown(InputConstants.KEY_RGUI)
+            : InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
     }
 }

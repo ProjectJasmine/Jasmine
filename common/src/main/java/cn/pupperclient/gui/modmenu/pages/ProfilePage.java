@@ -21,7 +21,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.PupperClient;
 import cn.pupperclient.animation.SimpleAnimation;
@@ -166,7 +166,7 @@ public class ProfilePage extends Page {
             float itemX = i.xAnimation.getValue();
             float itemY = i.yAnimation.getValue();
 
-            if(MouseUtils.isInside(mouseX, mouseY, itemX, itemY, 245, 88) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if(MouseUtils.isInside(mouseX, mouseY, itemX, itemY, 245, 88) && button == InputConstants.MOUSE_BUTTON_LEFT) {
                 PupperClient.getInstance().getProfileManager().load(i.profile);
             }
         }

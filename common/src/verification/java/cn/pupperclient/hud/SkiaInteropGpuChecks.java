@@ -25,9 +25,9 @@ import io.github.humbleui.skija.*;
 import io.github.humbleui.types.*;
 import java.util.Arrays;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.pipeline.*;
-import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.pipeline.*;
+import com.mojang.renderpearl.api.GpuFormat;
 import net.minecraft.resources.Identifier;
 import java.util.Optional;
 
@@ -51,6 +51,11 @@ public final class SkiaInteropGpuChecks {
                 target.pixel(32, 24, 153, 51, 76, alpha == 0 ? 128 : 255, "Premultiplied blend once");
                 target.pixel(120, 88, 51, 102, 153, (int) alpha * 255, "Untouched exterior"); scenarios++;
             }
+            // With zero refraction and blur, glass must sample the same scene pixel, not its vertical mirror.
+            renderer.draw(target.view, canvas -> canvas.drawGlass(0, 0, 16, 96, 0, 0, 0), true);
+            target.pixel(6, 6, 255, 0, 0, 255, "Glass scene top marker");
+            target.pixel(6, 82, 0, 0, 255, 255, "Glass scene bottom marker"); scenarios++;
+
             target.clear(0, 0, 0, 0);
             renderer.draw(target.view, canvas -> {
                 int saved = canvas.save(); canvas.translate(12, 8); canvas.scale(2, 2);
@@ -74,16 +79,17 @@ public final class SkiaInteropGpuChecks {
                         .withVertexShader(Identifier.fromNamespaceAndPath("pupper", "skia_ui"))
                         .withFragmentShader(Identifier.fromNamespaceAndPath("pupper", "test_lightmap"))
                         .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-                        .withBindGroupLayout(BindGroupLayout.builder().withSampler("Base").withSampler("Lightmap").build())
-                        .withColorTargetState(new ColorTargetState(Optional.empty(), com.mojang.blaze3d.GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+                        .withBindGroupLayout(BindGroupLayout.builder().withUniform("Base", UniformType.COMBINED_IMAGE_SAMPLER)
+                                .withUniform("Lightmap", UniformType.COMBINED_IMAGE_SAMPLER).build())
+                        .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
                         .withDepthStencilState(Optional.empty()).withCull(false).build();
                 base.clear(.8f, .5f, .25f, 1); lightmap.clear(.5f, .8f, .6f, 1);
                 for (int frame = 0; frame < 4; frame++) {
                     renderer.draw(target.view, canvas -> rect(canvas, 0, 0, 128, 96, 0xFFFF0000), true);
                     try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Lightmap after UI", target.view, Optional.empty())) {
-                        pass.setPipeline(pipeline);
+                        pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
                         var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-                        pass.bindTexture("Base", base.view, sampler); pass.bindTexture("Lightmap", lightmap.view, sampler);
+                        pass.setUniform("Base", base.view, sampler); pass.setUniform("Lightmap", lightmap.view, sampler);
                         pass.draw(3, 1, 0, 0);
                     }
                     target.pixel(60, 40, 102, 102, 38, 255, "Lightmap colors after UI");

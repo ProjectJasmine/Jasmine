@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Resource reload can finish before GameRenderer uploads the first Globals uniform on 26.2. */
+/** Resource reload can finish before GameRenderer uploads the first Globals uniform. */
 @Mixin(TextureAtlas.class)
 public class MixinTextureAtlas {
     @Inject(method = "uploadAnimationFrames()V", at = @At("HEAD"), cancellable = true)

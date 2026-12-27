@@ -25,15 +25,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import cn.pupperclient.management.mod.impl.render.OverlayEditorMod;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.ScreenEffectRenderer;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
 
 @Mixin(ScreenEffectRenderer.class)
 public class MixinInGameOverlayRenderer {
 
     @Inject(method = "submitWater", at = @At("HEAD"), cancellable = true)
-    private static void renderUnderwaterOverlay(Minecraft client, PoseStack matrices,
+    private static void renderUnderwaterOverlay(PlayerRenderState.WaterOverlay waterOverlay, PoseStack matrices,
             SubmitNodeCollector vertexConsumers, CallbackInfo ci) {
 
         if (OverlayEditorMod.getInstance().isEnabled() && OverlayEditorMod.getInstance().isClearWater()) {

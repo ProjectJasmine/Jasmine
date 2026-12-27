@@ -77,7 +77,7 @@ public class Component {
     public void charTyped(int chr) {
     }
 
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
+    public void keyPressed(int keyCode, int shortcutKey, int modifiers) {
     }
 
     public float getX() {

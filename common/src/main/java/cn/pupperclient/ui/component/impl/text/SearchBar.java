@@ -18,7 +18,7 @@
 package cn.pupperclient.ui.component.impl.text;
 
 import cn.pupperclient.PupperClient;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.animation.Animation;
 import cn.pupperclient.animation.Duration;
@@ -70,6 +70,10 @@ public class SearchBar extends Component {
         ColorPalette palette = PupperClient.getInstance().getColorManager().getPalette();
 
         focusAnimation.onTick(isFocused() ? 1 : 0, 12);
+        int hintTarget = getText().isBlank() && !isFocused() ? 1 : 0;
+        if (hintTextAnimation.getEnd() != hintTarget) {
+            hintTextAnimation = new EaseStandard(Duration.MEDIUM_1, hintTextAnimation.getValue(), hintTarget);
+        }
         updateCursor();
         MaterialControls.textInput(x, y, width, height, true, palette, MaterialTheme.opacity(),
                 hoverState(mouseX, mouseY), focusAnimation.getValue(),
@@ -102,42 +106,19 @@ public class SearchBar extends Component {
 
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
-
-        boolean isInside = MouseUtils.isInside(mouseX, mouseY, x, y, width, height);
-
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-
-            if (isInside && !isFocused()) {
-
-                if (getText().isEmpty()) {
-                    hintTextAnimation = new EaseStandard(Duration.MEDIUM_1, hintTextAnimation.getValue(), 0);
-                }
-
-                input.setFocused(true);
-            } else if (!isInside && isFocused()) {
-
-                if (getText().isEmpty()) {
-                    hintTextAnimation = new EaseStandard(Duration.MEDIUM_1, hintTextAnimation.getValue(), 1);
-                }
-
-                input.setFocused(false);
-            }
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+            input.setFocused(MouseUtils.isInside(mouseX, mouseY, x, y, width, height));
         }
     }
 
     @Override
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
+    public void keyPressed(int key, int shortcutKey, int modifiers) {
 
-        if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_F && !isFocused()) {
-
-            if (getText().isEmpty()) {
-                hintTextAnimation = new EaseStandard(Duration.MEDIUM_1, hintTextAnimation.getValue(), 0);
-            }
-
+        if (PlatformKeys.isCommand(modifiers) && shortcutKey == InputConstants.KEYCODE_F && !isFocused()) {
             shortcutEvent.run();
             input.setFocused(true);
         } else {
-            input.keyPressed(keyCode, scanCode, modifiers);
+            input.keyPressed(key, shortcutKey, modifiers);
         }
     }
 

@@ -17,8 +17,9 @@
 
 package cn.pupperclient.ui.component.impl.text;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
+import cn.pupperclient.gui.api.SimplePupperClientGui;
 import cn.pupperclient.utils.math.MathUtils;
 import cn.pupperclient.utils.system.PlatformKeys;
 import net.minecraft.client.Minecraft;
@@ -26,58 +27,56 @@ import net.minecraft.util.StringUtil;
 
 public class TextInputHelper {
 
-    private Minecraft client = Minecraft.getInstance();
+    private final Minecraft client = Minecraft.getInstance();
 
     private String text;
-    private boolean focused;
     private int cursorPosition;
     private int selectionEnd;
     private int maxStringLength;
 
     public TextInputHelper() {
-        this.focused = false;
         this.text = "";
         this.maxStringLength = 256;
     }
 
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
+    public void keyPressed(int key, int shortcutKey, int modifiers) {
 
-        if (!focused) {
+        if (!isFocused()) {
             return;
-        } else if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_C) {
+        } else if (PlatformKeys.isCommand(modifiers) && shortcutKey == InputConstants.KEYCODE_C) {
             client.keyboardHandler.setClipboard(this.getSelectedText());
             return;
-        } else if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_V) {
+        } else if (PlatformKeys.isCommand(modifiers) && shortcutKey == InputConstants.KEYCODE_V) {
             writeText(client.keyboardHandler.getClipboard());
             return;
-        } else if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_X) {
+        } else if (PlatformKeys.isCommand(modifiers) && shortcutKey == InputConstants.KEYCODE_X) {
             client.keyboardHandler.setClipboard(this.getSelectedText());
             this.writeText("");
             return;
-        } else if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_A) {
+        } else if (PlatformKeys.isCommand(modifiers) && shortcutKey == InputConstants.KEYCODE_A) {
             this.setCursorPosition(this.text.length());
             this.setSelectionPos(0);
             return;
         } else {
-            switch (keyCode) {
-            case GLFW.GLFW_KEY_BACKSPACE:
+            switch (key) {
+            case InputConstants.KEY_BACKSPACE:
                 if (PlatformKeys.isCommand(modifiers)) {
                     this.deleteWords(-1);
                 } else {
                     this.deleteFromCursor(-1);
                 }
                 return;
-            case GLFW.GLFW_KEY_HOME:
-                if (keyCode == GLFW.GLFW_KEY_LEFT_SHIFT) {
+            case InputConstants.KEY_HOME:
+                if (PlatformKeys.isShift(modifiers)) {
                     this.setSelectionPos(0);
                 } else {
                     this.setCursorPosition(0);
                 }
                 return;
-            case GLFW.GLFW_KEY_LEFT:
+            case InputConstants.KEY_LEFT:
                 if (PlatformKeys.isCommandWithShift(modifiers)) {
                     this.setSelectionPos(this.getNthWordFromPos(-1, this.selectionEnd));
-                } else if (modifiers == GLFW.GLFW_MOD_SHIFT) {
+                } else if (PlatformKeys.isShift(modifiers)) {
                     this.setSelectionPos(this.selectionEnd - 1);
                 } else if (PlatformKeys.isCommand(modifiers)) {
                     this.setCursorPosition(this.getNthWordFromCursor(-1));
@@ -85,10 +84,10 @@ public class TextInputHelper {
                     this.moveCursorBy(-1);
                 }
                 return;
-            case GLFW.GLFW_KEY_RIGHT:
+            case InputConstants.KEY_RIGHT:
                 if (PlatformKeys.isCommandWithShift(modifiers)) {
                     this.setSelectionPos(this.getNthWordFromPos(1, this.selectionEnd));
-                } else if (modifiers == GLFW.GLFW_MOD_SHIFT) {
+                } else if (PlatformKeys.isShift(modifiers)) {
                     this.setSelectionPos(this.selectionEnd + 1);
                 } else if (PlatformKeys.isCommand(modifiers)) {
                     this.setCursorPosition(this.getNthWordFromCursor(1));
@@ -96,14 +95,14 @@ public class TextInputHelper {
                     this.moveCursorBy(1);
                 }
                 return;
-            case GLFW.GLFW_KEY_END:
-                if (modifiers == GLFW.GLFW_MOD_SHIFT) {
+            case InputConstants.KEY_END:
+                if (PlatformKeys.isShift(modifiers)) {
                     this.setSelectionPos(this.text.length());
                 } else {
                     this.setCursorPosition(this.text.length());
                 }
                 return;
-            case GLFW.GLFW_KEY_DELETE:
+            case InputConstants.KEY_DELETE:
                 if (PlatformKeys.isCommand(modifiers)) {
                     this.deleteWords(1);
                 } else {
@@ -274,11 +273,13 @@ public class TextInputHelper {
     }
 
     public boolean isFocused() {
-        return focused;
+        return client.gui.screen() instanceof SimplePupperClientGui screen && screen.isTextInputFocused(this);
     }
 
     public void setFocused(boolean focused) {
-        this.focused = focused;
+        if (client.gui.screen() instanceof SimplePupperClientGui screen) {
+            screen.setTextInputFocused(this, focused);
+        }
     }
 
     public int getSelectionEnd() {

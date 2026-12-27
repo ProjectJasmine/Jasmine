@@ -19,7 +19,7 @@ package cn.pupperclient.management.mod.impl.hud;
 
 import java.util.ArrayList;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.event.EventBus;
 import cn.pupperclient.event.client.ClientTickEvent;
@@ -55,10 +55,10 @@ public class CPSDisplayMod extends SimpleHUDMod {
 
     public void onMouseClick(int button, boolean pressed) {
         if (pressed) {
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) {
                 leftPresses.add(System.currentTimeMillis());
             }
-            if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
                 rightPresses.add(System.currentTimeMillis());
             }
         }

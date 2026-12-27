@@ -24,6 +24,7 @@ import java.util.Map;
 
 import cn.pupperclient.PupperClient;
 import cn.pupperclient.management.mod.impl.hud.DynamicIsland;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 import cn.pupperclient.libraries.material3.hct.Hct;
@@ -97,25 +98,11 @@ public class ModConfig extends Config {
         CODECS.put(KeybindSetting.class, new SettingCodec() {
             @Override public void load(Setting setting, JsonObject settings) {
                 KeybindSetting value = (KeybindSetting) setting;
-                JsonObject stored = JsonUtils.getObjectProperty(settings, value.getName());
-                if (stored == null) {
-                    value.setKey(value.getDefaultKey());
-                    return;
-                }
-                String inputType = JsonUtils.getStringProperty(stored, "type", "");
-                int keyCode = JsonUtils.getIntProperty(stored, "code", -1);
-                if (!inputType.isEmpty() && keyCode != -1) {
-                    value.setKey(determineInputType(inputType).getOrCreate(keyCode));
-                } else {
-                    value.setKey(value.getDefaultKey());
-                }
+                value.setKey(loadKeybind(JsonUtils.getProperty(settings, value.getName()), value.getDefaultKey()));
             }
             @Override public void save(Setting setting, JsonObject settings) {
                 KeybindSetting value = (KeybindSetting) setting;
-                JsonObject keybind = new JsonObject();
-                keybind.addProperty("type", getInputTypeString(value.getKey().getType()));
-                keybind.addProperty("code", value.getKey().getValue());
-                settings.add(value.getName(), keybind);
+                settings.addProperty(value.getName(), value.getKey().getName());
             }
         });
         CODECS.put(NumberSetting.class, new SettingCodec() {
@@ -287,21 +274,35 @@ public class ModConfig extends Config {
         throw new IllegalStateException("No config codec for " + setting.getClass().getName());
     }
 
-    private static InputConstants.Type determineInputType(String inputType) {
-        return switch (inputType) {
-            case "key" -> InputConstants.Type.KEYSYM;
-            case "mouse" -> InputConstants.Type.MOUSE;
-            default -> InputConstants.Type.SCANCODE;
-        };
-    }
-
-    private static String getInputTypeString(InputConstants.Type type) {
-        if (type.equals(InputConstants.Type.KEYSYM)) {
-            return "key";
-        } else if (type.equals(InputConstants.Type.MOUSE)) {
-            return "mouse";
-        } else {
-            return "scancode";
+    private static InputConstants.Key loadKeybind(JsonElement stored, InputConstants.Key defaultKey) {
+        if (stored == null) return defaultKey;
+        if (stored.isJsonPrimitive() && stored.getAsJsonPrimitive().isString()) {
+            try {
+                return InputConstants.getKey(stored.getAsString());
+            } catch (IllegalArgumentException invalid) {
+                PupperClient.LOGGER.warn("Invalid keybind name: {}", stored.getAsString());
+                return defaultKey;
+            }
         }
+        if (!stored.isJsonObject()) return defaultKey;
+
+        JsonObject legacy = stored.getAsJsonObject();
+        String type = JsonUtils.getStringProperty(legacy, "type", "");
+        int code = JsonUtils.getIntProperty(legacy, "code", Integer.MIN_VALUE);
+        if (code == Integer.MIN_VALUE || type.isEmpty()) return defaultKey;
+        if (code == -1) return InputConstants.UNKNOWN;
+
+        int mapped = switch (type) {
+            case "key" -> LegacyInput.keyboard(code);
+            case "mouse" -> LegacyInput.mouse(code);
+            // GLFW's raw scancodes vary by OS; reusing one would bind the wrong key.
+            default -> 0;
+        };
+        if (mapped == 0) {
+            PupperClient.LOGGER.warn("Legacy keybind {}:{} must be rebound for SDL", type, code);
+            return InputConstants.UNKNOWN;
+        }
+        InputConstants.Type mappedType = type.equals("mouse") ? InputConstants.Type.MOUSE : InputConstants.Type.KEYBOARD;
+        return mappedType.getOrCreate(mapped);
     }
 }

@@ -22,7 +22,7 @@ import cn.pupperclient.management.music.Music;
 import cn.pupperclient.management.music.MusicManager;
 import cn.pupperclient.management.music.MusicText;
 import cn.pupperclient.ui.component.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** MD3 transport buttons with 48-unit hit targets and a live volume slider. */
 public class MusicControlBar extends Component {
@@ -97,7 +97,7 @@ public class MusicControlBar extends Component {
     }
 
     @Override public void mousePressed(double mouseX, double mouseY, int button) {
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         adjustingVolume = MusicPlayerLayout.volumeHit(bounds(), immersive).contains(mouseX, mouseY);
         pressed = adjustingVolume ? -1 : actionAt(mouseX, mouseY);
         seekTarget = null;
@@ -108,7 +108,7 @@ public class MusicControlBar extends Component {
     }
 
     @Override public void mouseReleased(double mouseX, double mouseY, int button) {
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         if (seekTarget != null) {
             Music target = seekTarget; seekTarget = null; pressed = -1;
             if (target == manager.getCurrentMusic() && seekGeneration == manager.getPlaybackGeneration() && !manager.isQueueLoading()) manager.seek(position(mouseX));

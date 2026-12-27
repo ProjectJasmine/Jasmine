@@ -22,6 +22,7 @@ import cn.pupperclient.utils.render.ItemQuadBatcher;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.client.renderer.feature.RenderTypeFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState.FoilType;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -37,7 +38,9 @@ public abstract class MixinItemFeatureRendererOptimization extends RenderTypeFea
     @Inject(method = "prepareMainSubmit", at = @At("HEAD"), cancellable = true)
     private void pupper$batchGroundItemQuads(ItemFeatureRenderer.Submit submit, CallbackInfo ci) {
         EntityRenderOptimizerMod mod = EntityRenderOptimizerMod.getInstance();
-        if (mod == null || !mod.optimizeItems() || submit.displayContext() != ItemDisplayContext.GROUND) return;
+        // Special foil adds decal UVs through putBakedQuadWithGlint; keep that path in vanilla.
+        if (mod == null || !mod.optimizeItems() || submit.displayContext() != ItemDisplayContext.GROUND
+                || submit.foilType() == FoilType.SPECIAL) return;
         ItemQuadBatcher.submit(submit, quadInstance, this::getVertexBuilder);
         ci.cancel();
     }

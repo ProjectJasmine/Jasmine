@@ -25,6 +25,7 @@ import cn.pupperclient.management.keybind.KeybindManager;
 import cn.pupperclient.management.mod.Mod;
 import cn.pupperclient.management.mod.ModManager;
 import cn.pupperclient.utils.chat.ChatUtils;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
@@ -152,7 +153,7 @@ public class BindCommand {
             String keyName = getKeyName(keyCode);
 
             for (Mod mod : mods) {
-                MutableComponent message = Component.literal("§b• " + mod.getName() + " §7→ §a" + keyName + " §7(keycode: " + keyCode + ")")
+                MutableComponent message = Component.literal("§b• " + mod.getName() + " §7→ §a" + keyName + " §7(scancode: " + keyCode + ")")
                     .withStyle(style -> style
                         .withClickEvent(new ClickEvent.SuggestCommand(".bind " + mod.getRawName() + " none"))
                         .withHoverEvent(new HoverEvent.ShowText(
@@ -198,7 +199,7 @@ public class BindCommand {
         return new Object() {
             public final EventBus.EventListener<KeyEvent> onKey = e -> {
                 if (e.isState()) {
-                    if (e.getKeybind() == 256) {
+                    if (e.getKeybind() == InputConstants.KEY_ESCAPE) {
                         ChatUtils.addChatMessage("§cKey binding cancelled");
                         cleanupListener(mod.getRawName());
                         return;
@@ -208,7 +209,7 @@ public class BindCommand {
                     mod.setKeybind(e.getKeybind());
                     String keyName = getKeyName(e.getKeybind());
 
-                    ChatUtils.addChatMessage("§aBound §6" + mod.getName() + "§a to §b" + keyName + "§a (keycode: " + e.getKeybind() + ")");
+                    ChatUtils.addChatMessage("§aBound §6" + mod.getName() + "§a to §b" + keyName + "§a (scancode: " + e.getKeybind() + ")");
 
                     // 保存配置
                     PupperClient.getInstance().getConfigManager().save(ConfigType.KEY);
@@ -259,69 +260,40 @@ public class BindCommand {
     private static Map<String, Integer> createKeyCodes() {
         // 常见按键映射
         Map<String, Integer> keyMap = new HashMap<>();
-        keyMap.put("esc", 256); keyMap.put("escape", 256);
-        keyMap.put("space", 32); keyMap.put("tab", 258);
-        keyMap.put("enter", 257); keyMap.put("return", 257);
-        keyMap.put("backspace", 259); keyMap.put("delete", 261);
-        keyMap.put("insert", 260); keyMap.put("home", 268);
-        keyMap.put("end", 269); keyMap.put("pageup", 266);
-        keyMap.put("pagedown", 267);
-        keyMap.put("up", 265); keyMap.put("down", 264);
-        keyMap.put("left", 263); keyMap.put("right", 262);
-        keyMap.put("lshift", 340); keyMap.put("rshift", 344);
-        keyMap.put("lctrl", 341); keyMap.put("rctrl", 345);
-        keyMap.put("lalt", 342); keyMap.put("ralt", 346);
+        keyMap.put("esc", InputConstants.KEY_ESCAPE); keyMap.put("escape", InputConstants.KEY_ESCAPE);
+        keyMap.put("space", InputConstants.KEY_SPACE); keyMap.put("tab", InputConstants.KEY_TAB);
+        keyMap.put("enter", InputConstants.KEY_RETURN); keyMap.put("return", InputConstants.KEY_RETURN);
+        keyMap.put("backspace", InputConstants.KEY_BACKSPACE); keyMap.put("delete", InputConstants.KEY_DELETE);
+        keyMap.put("insert", InputConstants.KEY_INSERT); keyMap.put("home", InputConstants.KEY_HOME);
+        keyMap.put("end", InputConstants.KEY_END); keyMap.put("pageup", InputConstants.KEY_PAGEUP);
+        keyMap.put("pagedown", InputConstants.KEY_PAGEDOWN);
+        keyMap.put("up", InputConstants.KEY_UP); keyMap.put("down", InputConstants.KEY_DOWN);
+        keyMap.put("left", InputConstants.KEY_LEFT); keyMap.put("right", InputConstants.KEY_RIGHT);
+        keyMap.put("lshift", InputConstants.KEY_LSHIFT); keyMap.put("rshift", InputConstants.KEY_RSHIFT);
+        keyMap.put("lctrl", InputConstants.KEY_LCONTROL); keyMap.put("rctrl", InputConstants.KEY_RCONTROL);
+        keyMap.put("lalt", InputConstants.KEY_LALT); keyMap.put("ralt", InputConstants.KEY_RALT);
 
         // 功能键
         for (int i = 1; i <= 12; i++) {
-            keyMap.put("f" + i, 289 + i);
+            keyMap.put("f" + i, InputConstants.KEY_F1 + i - 1);
         }
 
         // 字母键
-        for (char c = 'A'; c <= 'Z'; c++) {
-            keyMap.put(String.valueOf(c).toLowerCase(), (int) c);
+        for (char c = 'a'; c <= 'z'; c++) {
+            keyMap.put(String.valueOf(c), InputConstants.KEY_A + c - 'a');
         }
 
         // 数字键
-        for (int i = 0; i <= 9; i++) {
-            keyMap.put(String.valueOf(i), 48 + i);
+        keyMap.put("0", InputConstants.KEY_0);
+        for (int i = 1; i <= 9; i++) {
+            keyMap.put(String.valueOf(i), InputConstants.KEY_1 + i - 1);
         }
 
         return Map.copyOf(keyMap);
     }
 
     private static String getKeyName(int keyCode) {
-        if (keyCode == 0) return "NONE";
-
-        return switch (keyCode) {
-            case 32 -> "SPACE";
-            case 256 -> "ESC";
-            case 257 -> "ENTER";
-            case 258 -> "TAB";
-            case 259 -> "BACKSPACE";
-            case 260 -> "INSERT";
-            case 261 -> "DELETE";
-            case 262 -> "RIGHT";
-            case 263 -> "LEFT";
-            case 264 -> "DOWN";
-            case 265 -> "UP";
-            case 340 -> "LSHIFT";
-            case 341 -> "LCTRL";
-            case 342 -> "LALT";
-            case 344 -> "RSHIFT";
-            case 345 -> "RCTRL";
-            case 346 -> "RALT";
-            default -> {
-                if (keyCode >= 65 && keyCode <= 90) {
-                    yield Character.toString((char) keyCode);
-                } else if (keyCode >= 48 && keyCode <= 57) {
-                    yield "NUM_" + (keyCode - 48);
-                } else if (keyCode >= 290 && keyCode <= 301) {
-                    yield "F" + (keyCode - 289);
-                }
-                yield "KEY_" + keyCode;
-            }
-        };
+        return InputConstants.Type.KEYBOARD.getOrCreate(keyCode).getDisplayName().getString();
     }
 
     private static void cleanupListener(String modName) {

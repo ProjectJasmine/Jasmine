@@ -26,6 +26,9 @@ import cn.pupperclient.management.music.media.WindowsSmtc;
 
 
 import cn.pupperclient.utils.file.FileLocation;
+import net.minecraft.client.Minecraft;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDLVideo;
 
 public class MusicManager {
     private static final AtomicReferenceFieldUpdater<MusicManager, Music> CURRENT =
@@ -105,8 +108,9 @@ public class MusicManager {
                 musicPlayer.run();
             }
         });
-        long window = MediaSession.supported() ? org.lwjgl.glfw.GLFWNativeWin32.glfwGetWin32Window(
-            net.minecraft.client.Minecraft.getInstance().getWindow().handle()) : 0;
+        long window = MediaSession.supported() ? SDLProperties.SDL_GetPointerProperty(
+            SDLVideo.SDL_GetWindowProperties(Minecraft.getInstance().getWindow().handle()),
+            SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0) : 0;
         mediaSession = new MediaSession(window, this::mediaSnapshot, button -> Multithreading.runMainThread(() -> {
             if (shuttingDown) return;
             switch (button) {

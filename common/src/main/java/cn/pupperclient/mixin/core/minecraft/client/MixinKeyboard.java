@@ -19,7 +19,6 @@ package cn.pupperclient.mixin.core.minecraft.client;
 
 import cn.pupperclient.event.EventBus;
 import cn.pupperclient.event.client.KeyEvent;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -29,6 +28,7 @@ import cn.pupperclient.PupperClient;
 import cn.pupperclient.management.mod.setting.KeybindSetting;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.Minecraft;
 
 @Mixin(KeyboardHandler.class)
 public abstract class MixinKeyboard {
@@ -41,8 +41,9 @@ public abstract class MixinKeyboard {
         )
     )
     private void onKeyPressed(long handle, int action, net.minecraft.client.input.KeyEvent event, CallbackInfo ci) {
-        if (action == GLFW.GLFW_PRESS || action == GLFW.GLFW_REPEAT) {
+        if (action == InputConstants.PRESS || action == InputConstants.REPEAT) {
             InputConstants.Key inputKey = InputConstants.getKey(event);
+            if (inputKey.equals(InputConstants.UNKNOWN)) return;
             for (KeybindSetting setting : PupperClient.getInstance().getModManager().getKeybindSettings()) {
                 if (setting.getKey().equals(inputKey)) {
                     setting.setPressed();
@@ -61,7 +62,7 @@ public abstract class MixinKeyboard {
         )
     )
     private void onKeyReleased(long handle, int action, net.minecraft.client.input.KeyEvent event, CallbackInfo ci) {
-        if (action == GLFW.GLFW_RELEASE) {
+        if (action == InputConstants.RELEASE) {
             InputConstants.Key inputKey = InputConstants.getKey(event);
             for (KeybindSetting setting : PupperClient.getInstance().getModManager().getKeybindSettings()) {
                 if (setting.getKey().equals(inputKey)) {
@@ -73,9 +74,10 @@ public abstract class MixinKeyboard {
 
     @Inject(method = "keyPress(JILnet/minecraft/client/input/KeyEvent;)V", at = @At("HEAD"))
     private void onKeyPress(long handle, int action, net.minecraft.client.input.KeyEvent event, CallbackInfo ci) {
+        if (handle != Minecraft.getInstance().getWindow().handle()) return;
         int key = event.key();
-        if (key != -1 && EventBus.getInstance() != null) {
-            EventBus.getInstance().post(new KeyEvent(key, action != 0));
+        if (key != InputConstants.UNKNOWN.getValue() && EventBus.getInstance() != null) {
+            EventBus.getInstance().post(new KeyEvent(key, action != InputConstants.RELEASE));
         }
     }
 }

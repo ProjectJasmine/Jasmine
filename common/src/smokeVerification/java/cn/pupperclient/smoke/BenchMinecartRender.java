@@ -255,7 +255,7 @@ public final class BenchMinecartRender {
         BoatRenderState state = new BoatRenderState();
         PoseStack pose = new PoseStack();
         pose.translate(0.25, 1.5, -0.75);
-        pose.mulPose(Axis.YP.rotationDegrees(37.0F));
+        pose.rotateDegrees(Axis.YP, 37.0F);
         CountingVertexConsumer sink = new CountingVertexConsumer();
 
         mod.setEnabled(false);
@@ -347,6 +347,11 @@ public final class BenchMinecartRender {
 
         @Override
         public VertexConsumer setUv2(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv3(float u, float v) {
             return this;
         }
 

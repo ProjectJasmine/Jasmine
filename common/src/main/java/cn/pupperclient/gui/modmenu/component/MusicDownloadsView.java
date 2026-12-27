@@ -23,7 +23,7 @@ import cn.pupperclient.ui.component.Component;
 import cn.pupperclient.utils.mouse.ScrollHelper;
 import java.util.List;
 import java.util.function.LongConsumer;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Task identity, rather than row indices, survives concurrent progress and completion updates. */
 public final class MusicDownloadsView extends Component {
@@ -53,7 +53,7 @@ public final class MusicDownloadsView extends Component {
         MusicDownloadsUi.draw(box(), snapshot, scroll.getValue(), mx, my, PupperClient.getInstance().getColorManager().getPalette());
     }
     @Override public void mousePressed(double mx, double my, int button) {
-        cancelPointer(); if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        cancelPointer(); if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         var snapshot = tasks.list(); var bounds = box();
         for (var action : MusicDownloadsUi.Action.values()) {
             var target = MusicDownloadsUi.action(bounds, action);
@@ -73,7 +73,7 @@ public final class MusicDownloadsView extends Component {
     @Override public void mouseReleased(double mx, double my, int button) {
         var header = pressedHeader; long id = pressedTask; boolean cancel = pressedCancel; var target = pressedBox;
         cancelPointer();
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || target == null || !target.contains(mx, my)) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT || target == null || !target.contains(mx, my)) return;
         if (header != null) switch (header) {
             case RETRY_ALL -> retryAll.run(); case CANCEL_ALL -> tasks.cancelAll(); case CLEAR -> tasks.clearFinished();
         } else if (id >= 0) {

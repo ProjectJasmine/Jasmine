@@ -20,7 +20,7 @@ package cn.pupperclient.ui.component.impl;
 import java.util.List;
 
 import cn.pupperclient.PupperClient;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.animation.Animation;
 import cn.pupperclient.animation.Duration;
@@ -72,7 +72,7 @@ public class ComboButton extends Component {
 
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
-        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == InputConstants.MOUSE_BUTTON_LEFT) {
             pressAnimation.onPressed(mouseX, mouseY, x, y);
         }
     }
@@ -83,7 +83,7 @@ public class ComboButton extends Component {
         int max = options.size();
         int index = options.indexOf(option);
 
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 
             if (MouseUtils.isInside(mouseX, mouseY, x, y, 32, 32)) {
 

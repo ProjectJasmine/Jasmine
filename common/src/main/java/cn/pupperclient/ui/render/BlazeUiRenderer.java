@@ -17,14 +17,13 @@
 
 package cn.pupperclient.ui.render;
 
-import com.mojang.blaze3d.*;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.*;
-import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.*;
-import com.mojang.blaze3d.textures.*;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.pipeline.*;
+import com.mojang.renderpearl.api.textures.*;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import io.github.humbleui.types.Rect;
 import java.nio.*;
 import java.util.*;
@@ -42,7 +41,9 @@ public final class BlazeUiRenderer implements AutoCloseable {
     private static final RenderPipeline PIPELINE = RenderPipeline.builder()
             .withLocation(id("pipeline/ui")).withVertexShader(id("ui")).withFragmentShader(id("ui"))
             .withVertexBinding(0, FORMAT).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-            .withBindGroupLayout(BindGroupLayout.builder().withUniform("UiData", UniformType.UNIFORM_BUFFER).withSampler("UiImage").withSampler("Scene").build())
+            .withBindGroupLayout(BindGroupLayout.builder().withUniform("UiData", UniformType.UNIFORM_BUFFER)
+                    .withUniform("UiImage", UniformType.COMBINED_IMAGE_SAMPLER)
+                    .withUniform("Scene", UniformType.COMBINED_IMAGE_SAMPLER).build())
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
             .withDepthStencilState(Optional.empty()).withCull(false).build();
     private static final Map<GpuFormat, RenderPipeline> COMPOSITE = new HashMap<>();
@@ -101,15 +102,19 @@ public final class BlazeUiRenderer implements AutoCloseable {
                 render(child, layer, 0);
                 draw = new BlazeUiCanvas.Draw(BlazeUiCanvas.IMAGE, layer.view, List.of(), Rect.makeWH(0, 0), new float[4], new float[]{0, 0, 0, 1}, new float[4], new int[]{-1, -1, -1}, new float[]{0, 1, 1});
                 int color = (Math.round(child.alpha * 255) << 24) | 0xFFFFFF;
-                float u = (float) w / layer.texture.getWidth(0), v = 1 - (float) h / layer.texture.getHeight(0);
-                Rect uv = Rect.makeLTRB(0, v, u, 1);
+                float u = (float) w / layer.texture.getWidth(0), v = (float) h / layer.texture.getHeight(0);
+                Rect uv = Rect.makeLTRB(0, 0, u, v);
                 float[] identity = {1, 0, 0, 1, 0, 0}; int[] corners = {0, 1, 2, 0, 2, 3};
                 for (int c : corners) draw.vertex(identity, c == 0 || c == 3 ? x : x + w, c < 2 ? y : y + h,
-                        c == 0 || c == 3 ? 0 : u, c < 2 ? 1 : v, color, uv);
+                        c == 0 || c == 3 ? 0 : u, c < 2 ? 0 : v, color, uv);
             } else draw = (BlazeUiCanvas.Draw) command;
             if (draw.size != 0) draws.add(draw);
         }
-        if (draws.isEmpty()) return;
+        if (draws.isEmpty()) {
+            // Without a render pass, the pooled texture would retain the previous frame.
+            encoder.clearColorTexture(target.texture, color(clearColor));
+            return;
+        }
 
         // All commands share one vertex and one uniform upload per pass. The two scratch
         // buffers are reused across frames, and each command addresses its own slice.
@@ -142,9 +147,9 @@ public final class BlazeUiRenderer implements AutoCloseable {
             vertexOffset += draw.size;
         }
         try (var pass = encoder.createRenderPass(() -> "Jasmine Client UI geometry", target.view, Optional.of(color(clearColor)))) {
-            pass.setPipeline(PIPELINE);
+            pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
             var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-            pass.bindTexture("Scene", sceneReady ? scene.view : white.view, sampler);
+            pass.setUniform("Scene", sceneReady ? scene.view : white.view, sampler);
             // Consecutive commands usually share the white or one atlas texture; rebinding
             // the same view costs a driver call per command for no state change.
             GpuTextureView boundTexture = null;
@@ -153,7 +158,7 @@ public final class BlazeUiRenderer implements AutoCloseable {
                 GpuTextureView texture = draw.draw.texture == null ? white.view : draw.draw.texture;
                 boolean nearest = draw.draw.style[3] == 1;
                 if (texture != boundTexture || nearest != boundNearest) {
-                    pass.bindTexture("UiImage", texture, RenderSystem.getSamplerCache().getClampToEdge(
+                    pass.setUniform("UiImage", texture, RenderSystem.getSamplerCache().getClampToEdge(
                             nearest ? FilterMode.NEAREST : FilterMode.LINEAR));
                     boundTexture = texture;
                     boundNearest = nearest;
@@ -203,11 +208,13 @@ public final class BlazeUiRenderer implements AutoCloseable {
                 .withLocation(id("pipeline/ui_composite_" + format.name().toLowerCase(Locale.ROOT)))
                 .withVertexShader(id("skia_ui")).withFragmentShader(id("skia_ui"))
                 .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-                .withBindGroupLayout(BindGroupLayout.builder().withSampler("UiTexture").build())
+                .withBindGroupLayout(BindGroupLayout.builder().withUniform("UiTexture", UniformType.COMBINED_IMAGE_SAMPLER).build())
                 .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA), format, ColorTargetState.WRITE_ALL))
                 .withDepthStencilState(Optional.empty()).withCull(false).build());
         try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Jasmine Client UI composite", destination, Optional.empty())) {
-            pass.setPipeline(pipeline); pass.bindTexture("UiTexture", ui, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)); pass.draw(3, 1, 0, 0);
+            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+            pass.setUniform("UiTexture", ui, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            pass.draw(3, 1, 0, 0);
         }
     }
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath("pupper", path); }

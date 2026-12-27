@@ -33,13 +33,15 @@ public final class SkiaInteropChecks {
     public static void main(String[] args) throws Exception {
         List<String> frameCalls = new ArrayList<>();
         AtomicInteger blits = new AtomicInteger();
+        String surface = "com/mojang/renderpearl/api/device/GpuSurface";
+        String blitDescriptor = "(Lcom/mojang/renderpearl/api/commands/CommandEncoder;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V";
         read("net/minecraft/client/Minecraft", new ClassVisitor(ASM9) {
             @Override public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
                 if (!name.equals("renderFrame")) return null;
                 return new MethodVisitor(ASM9) {
                     @Override public void visitMethodInsn(int opcode, String owner, String name, String desc, boolean itf) {
-                        if (owner.equals("com/mojang/blaze3d/systems/GpuSurface") && name.equals("blitFromTexture")) {
-                            require(desc.equals("(Lcom/mojang/blaze3d/systems/CommandEncoder;Lcom/mojang/blaze3d/textures/GpuTextureView;)V"), "Presentation blit signature changed");
+                        if (owner.equals(surface) && name.equals("blitFromTexture")) {
+                            require(desc.equals(blitDescriptor), "Presentation blit signature changed");
                             blits.incrementAndGet();
                         }
                         if (name.equals("blitFromTexture") || name.equals("submit") || name.equals("present")) frameCalls.add(name);
@@ -67,7 +69,7 @@ public final class SkiaInteropChecks {
                 };
             }
         });
-        require(targets.stream().anyMatch(t -> t.contains("GpuSurface;blitFromTexture(")), "Offscreen UI mixin is not hooked before the blit");
+        require(targets.contains("L" + surface + ";blitFromTexture" + blitDescriptor), "Offscreen UI mixin is not hooked before the blit");
         require(targets.stream().noneMatch(t -> t.contains("GpuSurface;present(")), "UI still runs after GPU submission");
         Path classes = Path.of(SkiaContext.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         int scanned = 0;
@@ -77,6 +79,8 @@ public final class SkiaInteropChecks {
                     void check(String reference) {
                         require(reference == null || (!reference.contains("org/lwjgl/opengl/")
                                 && !reference.contains("com/mojang/blaze3d/opengl/")
+                                && !reference.contains("com/mojang/renderpearl/backend/")
+                                && !reference.contains("org/lwjgl/vulkan/")
                                 && !reference.contains("io/github/humbleui/skija/DirectContext")
                                 && !reference.contains("io/github/humbleui/skija/BackendRenderTarget")),
                                 "Backend-specific GPU access in " + file.getFileName() + ": " + reference);

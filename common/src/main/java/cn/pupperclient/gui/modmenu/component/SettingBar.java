@@ -215,10 +215,10 @@ public class SettingBar extends Component {
     }
 
     @Override
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
+    public void keyPressed(int keyCode, int shortcutKey, int modifiers) {
 
         if (component != null) {
-            component.keyPressed(keyCode, scanCode, modifiers);
+            component.keyPressed(keyCode, shortcutKey, modifiers);
         }
     }
 

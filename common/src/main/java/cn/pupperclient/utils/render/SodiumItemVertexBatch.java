@@ -23,6 +23,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.caffeinemc.mods.sodium.api.math.MatrixHelper;
+import net.caffeinemc.mods.sodium.api.texture.SpriteUtil;
 import net.caffeinemc.mods.sodium.api.util.ColorARGB;
 import net.caffeinemc.mods.sodium.api.util.ColorMixer;
 import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
@@ -44,10 +45,10 @@ public final class SodiumItemVertexBatch {
 
     static boolean write(VertexConsumer consumer, PoseStack.Pose pose, List<BakedQuad> quads,
                          int start, int end, int[] tints, QuadInstance instance) {
-        VertexBufferWriter writer = VertexBufferWriter.tryOf(consumer);
+        VertexBufferWriter writer = VertexBufferWriter.sodium$tryOf(consumer);
         // Unsupported decorators retain their own putBakedQuad semantics. BakedQuad is final,
         // so Sodium's mixin either supplies this interface to every quad or to none of them.
-        if (writer == null || !((Object) quads.get(start) instanceof BakedQuadView)) return false;
+        if (writer == null || !BakedQuadView.class.isInstance(quads.get(start))) return false;
         Encoder encoder = ENCODER.get();
         encoder.reset(pose);
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -56,12 +57,15 @@ public final class SodiumItemVertexBatch {
                 int limit = Math.min(end, base + QUADS_PER_BATCH);
                 for (int index = base; index < limit; index++) {
                     BakedQuad quad = quads.get(index);
-                    instance.setColor(ItemQuadBatcher.tint(tints, quad.materialInfo()));
-                    encoder.write(buffer + (long) (index - base) * QUAD_BYTES, (BakedQuadView) (Object) quad, instance);
+                    BakedQuad.MaterialInfo material = quad.materialInfo();
+                    instance.setColor(ItemQuadBatcher.tint(tints, material));
+                    encoder.write(buffer + (long) (index - base) * QUAD_BYTES, BakedQuadView.class.cast(quad), instance);
+                    var sprite = material.sprite();
+                    if (sprite != null) SpriteUtil.INSTANCE.markSpriteActive(sprite);
                 }
                 // Same EntityVertex format as Sodium's single-quad path. push copies the data
                 // before returning; the bounded scratch region is reused for the next chunk.
-                writer.push(stack, buffer, (limit - base) * 4, EntityVertex.FORMAT);
+                writer.sodium$push(stack, buffer, (limit - base) * 4, EntityVertex.FORMAT);
             }
         }
         return true;
@@ -94,16 +98,16 @@ public final class SodiumItemVertexBatch {
         public void write(long address, BakedQuadView quad, QuadInstance instance) {
             var matrix = pose.pose();
             for (int vertex = 0; vertex < 4; vertex++) {
-                float x = quad.getX(vertex), y = quad.getY(vertex), z = quad.getZ(vertex);
+                float x = quad.sodium$getX(vertex), y = quad.sodium$getY(vertex), z = quad.sodium$getZ(vertex);
                 int color = instance.getColor(vertex);
-                if (MULTIPLY_COLORS) color = ColorMixer.mulComponentWise(color, quad.getColor(vertex));
+                if (MULTIPLY_COLORS) color = ColorMixer.mulComponentWise(color, quad.sodium$getColor(vertex));
                 EntityVertex.write(address + (long) vertex * EntityVertex.STRIDE,
                         MatrixHelper.transformPositionX(matrix, x, y, z),
                         MatrixHelper.transformPositionY(matrix, x, y, z),
                         MatrixHelper.transformPositionZ(matrix, x, y, z),
-                        ColorARGB.toABGR(color), quad.getTexU(vertex), quad.getTexV(vertex),
-                        instance.overlayCoords(), instance.getLightCoordsWithEmission(vertex, quad.getLightEmission()),
-                        normal(quad.getAccurateNormal(vertex)));
+                        ColorARGB.toABGR(color), quad.sodium$getTexU(vertex), quad.sodium$getTexV(vertex),
+                        instance.overlayCoords(), instance.getLightCoordsWithEmission(vertex, quad.sodium$getLightEmission()),
+                        normal(quad.sodium$getAccurateNormal(vertex)));
             }
         }
     }

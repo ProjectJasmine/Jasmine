@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import cn.pupperclient.PupperClient;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.animation.Animation;
 import cn.pupperclient.animation.cubicbezier.impl.EaseEmphasizedDecelerate;
@@ -80,6 +80,7 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
     @Override
     public void init() {
         super.init();
+        clearTextInputFocus();
         inOutAnimation = reducedMotion() ? new DummyAnimation(1) : new EaseEmphasizedDecelerate(OPEN_DURATION, 0, 1);
         closable = true;
         closing = false;
@@ -277,19 +278,19 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
     }
 
     @Override
-    public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean onKeyPressed(int keyCode, int shortcutKey, int modifiers) {
 
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE && closable) {
+        if (keyCode == InputConstants.KEY_ESCAPE && closable) {
             onClose();
             return true;
         }
 
         if (currentPage != null) {
-            currentPage.keyPressed(keyCode, scanCode, modifiers);
+            currentPage.keyPressed(keyCode, shortcutKey, modifiers);
         }
 
         for (Component c : components) {
-            c.keyPressed(keyCode, scanCode, modifiers);
+            c.keyPressed(keyCode, shortcutKey, modifiers);
         }
         return true;
     }
@@ -298,6 +299,7 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
         if (!closing && inOutAnimation.getEnd() == 1) {
             this.nextScreen = nextScreen;
             closing = true;
+            clearTextInputFocus();
             inOutAnimation = reducedMotion() ? new DummyAnimation(0) : new EaseStandard(CLOSE_DURATION, inOutAnimation.getValue(), 0);
             client.execute(() -> {
                 PupperClient.getInstance().getConfigManager().save(ConfigType.MOD);
@@ -325,6 +327,7 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
             return;
         }
 
+        clearTextInputFocus();
         if (currentPage == null) {
             currentPage = page;
             setPageSize(currentPage);

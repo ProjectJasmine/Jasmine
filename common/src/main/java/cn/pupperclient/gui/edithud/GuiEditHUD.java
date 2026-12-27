@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.gui.screens.Screen;
 import cn.pupperclient.PupperClient;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.gui.api.SimplePupperClientGui;
 import cn.pupperclient.gui.edithud.api.GrabOffset;
@@ -247,7 +247,7 @@ public class GuiEditHUD extends SimplePupperClientGui {
     @Override
     public boolean onMousePressed(double mouseX, double mouseY, int button, boolean doubled) {
         float closeX = client.getWindow().getGuiScaledWidth() - EDGE_GAP - CLOSE_SIZE;
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && isInside(mouseX, mouseY, closeX, EDGE_GAP, CLOSE_SIZE, CLOSE_SIZE)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && isInside(mouseX, mouseY, closeX, EDGE_GAP, CLOSE_SIZE, CLOSE_SIZE)) {
             closeEditor();
             return true;
         }
@@ -255,7 +255,7 @@ public class GuiEditHUD extends SimplePupperClientGui {
         Optional<HUDMod> hovered = getHoveredMod(mouseX, mouseY);
         focusedMod = hovered.orElse(null);
         hovered.ifPresent(mod -> {
-            if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            if (button == InputConstants.MOUSE_BUTTON_MIDDLE) {
                 mod.getPosition().setScale(1.0F);
                 return;
             }
@@ -264,7 +264,7 @@ public class GuiEditHUD extends SimplePupperClientGui {
                     (float) (mouseY - mod.getPosition().getY()));
             selectedMod = Optional.of(ObjectObjectImmutablePair.of(mod, offset));
 
-            snapping = button == 0;
+            snapping = button == InputConstants.MOUSE_BUTTON_LEFT;
         });
         return true;
     }
@@ -276,12 +276,12 @@ public class GuiEditHUD extends SimplePupperClientGui {
     }
 
     @Override
-    public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+    public boolean onKeyPressed(int keyCode, int shortcutKey, int modifiers) {
+        if (keyCode == InputConstants.KEY_ESCAPE) {
             closeEditor();
             return true;
         }
-        return super.onKeyPressed(keyCode, scanCode, modifiers);
+        return super.onKeyPressed(keyCode, shortcutKey, modifiers);
     }
 
     private void closeEditor() {

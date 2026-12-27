@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import cn.pupperclient.PupperClient;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.animation.SimpleAnimation;
 import cn.pupperclient.gui.api.PupperClientGui;
@@ -115,7 +115,7 @@ public class SettingsPage extends Page {
             }
 
             if (MouseUtils.isInside(mouseX, mouseY, x + 32, itemY, width - 64, 68)
-                    && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                    && button == InputConstants.MOUSE_BUTTON_LEFT) {
                 parent.setCurrentPage(new SettingsImplPage(parent, this.getClass(), m));
                 this.setTransition(new LeftRightTransition(true));
             }

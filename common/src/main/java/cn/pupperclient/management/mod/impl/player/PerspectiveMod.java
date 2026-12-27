@@ -19,8 +19,6 @@ package cn.pupperclient.management.mod.impl.player;
 
 import java.util.Arrays;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
 
 import cn.pupperclient.event.EventBus;
 import cn.pupperclient.event.client.ClientTickEvent;
@@ -51,7 +49,7 @@ public abstract class PerspectiveMod extends Mod {
             "setting.toggle.description", Icon.SWITCH, this, false);
     private final KeybindSetting keybindSetting = new KeybindSetting("setting.keybind",
             "setting.keybind.description", Icon.KEYBOARD, this,
-            InputConstants.getKey(new KeyEvent(defaultKey(), 0, 0)));
+            InputConstants.Type.KEYBOARD.getOrCreate(defaultKey()));
 
     protected PerspectiveMod(String name, String description, String icon) {
         super(name, description, icon, ModCategory.PLAYER);
@@ -60,7 +58,7 @@ public abstract class PerspectiveMod extends Mod {
     /** @return the {@code setting.front} / {@code setting.behind} default for this mode */
     protected abstract String defaultPerspective();
 
-    /** @return the GLFW key that holds or toggles this mode */
+    /** @return the SDL scancode that holds or toggles this mode */
     protected abstract int defaultKey();
 
     public final EventBus.EventListener<ClientTickEvent> onClientTick = event -> {

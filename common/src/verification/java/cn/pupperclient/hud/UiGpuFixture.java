@@ -17,48 +17,60 @@
 
 package cn.pupperclient.hud;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.opengl.GlBackend;
-import com.mojang.blaze3d.opengl.GlTexture;
-import com.mojang.blaze3d.shaders.GpuDebugOptions;
-import com.mojang.blaze3d.shaders.ShaderType;
+import com.mojang.blaze3d.pipeline.PipelineCache;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.*;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.device.BackendCreationException;
+import com.mojang.renderpearl.api.device.GpuDebugOptions;
+import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.textures.*;
+import com.mojang.renderpearl.backend.opengl.GlBackend;
+import com.mojang.renderpearl.backend.opengl.GlTexture;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import org.joml.Vector4f;
-import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.system.MemoryUtil;
 import net.minecraft.resources.Identifier;
-import static org.lwjgl.glfw.GLFW.*;
+import static org.lwjgl.sdl.SDLError.SDL_GetError;
+import static org.lwjgl.sdl.SDLInit.*;
 import static org.lwjgl.opengl.GL33C.*;
 
 /** Native calls are confined to test-device setup, pixel readback and timer queries. */
 final class UiGpuFixture implements AutoCloseable {
-    private final GLFWErrorCallback errors = GLFWErrorCallback.createPrint(System.err);
-    private final long window;
+    private final GlBackend backend = new GlBackend();
     UiGpuFixture() {
-        glfwSetErrorCallback(errors);
-        if (!glfwInit()) throw new IllegalStateException("GLFW initialization failed");
-        glfwDefaultWindowHints();
-        var backend = new GlBackend(); backend.setWindowHints();
-        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-        window = glfwCreateWindow(128, 128, "Jasmine Client Blaze3D verification", 0, 0);
-        if (window == 0) throw new IllegalStateException("Hidden GPU device creation failed");
-        RenderSystem.initRenderThread();
-        var device = backend.createDevice(window, UiGpuFixture::shader, new GpuDebugOptions(0, false, false, false), () -> {});
-        RenderSystem.initRenderer(device);
+        if (!SDL_Init(SDL_INIT_VIDEO)) throw new IllegalStateException("SDL initialization failed: " + SDL_GetError());
+        try {
+            RenderSystem.initRenderThread();
+            backend.loadLibrary();
+            // RenderPearl owns the hidden utility window and its OpenGL context.
+            var device = backend.createDevice(new GpuDebugOptions(0, false, false, false));
+            RenderSystem.initRenderer(device);
+            RenderSystem.setFallbackPipelineCache(new PipelineCache(device, new ShaderSource() {
+                @Override public String getShader(Identifier id, ShaderType type) { return shader(id, type); }
+                @Override public CachedIncludeSource getInclude(Identifier id) {
+                    throw new IllegalStateException("Unexpected shader include " + id);
+                }
+                @Override public void close() {}
+            }));
+        } catch (BackendCreationException failure) {
+            backend.unloadLibrary();
+            SDL_Quit();
+            throw new IllegalStateException("Hidden GPU device creation failed", failure);
+        }
         System.out.println("Blaze3D GPU: " + glGetString(GL_RENDERER) + ", " + glGetString(GL_VERSION));
     }
     private static String shader(Identifier id, ShaderType type) {
         if (id.getPath().equals("test_lightmap") && type == ShaderType.FRAGMENT) return """
                 #version 330
+                #extension GL_ARB_separate_shader_objects : require
                 uniform sampler2D Base;
                 uniform sampler2D Lightmap;
-                in vec2 texCoord;
-                out vec4 fragColor;
+                layout(location = 0) in vec2 texCoord;
+                layout(location = 0) out vec4 fragColor;
                 void main() { fragColor = texture(Base, texCoord) * texture(Lightmap, texCoord); }
                 """;
         String path = "/assets/" + id.getNamespace() + "/shaders/" + id.getPath() + (type == ShaderType.VERTEX ? ".vsh" : ".fsh");
@@ -69,10 +81,14 @@ final class UiGpuFixture implements AutoCloseable {
     }
     static void finish() { RenderSystem.getDevice().createCommandEncoder().submit(); glFinish(); }
     @Override public void close() {
-        finish();
-        RenderSystem.shutdownRenderer();
-        glfwMakeContextCurrent(0); GL.setCapabilities(null); glfwDestroyWindow(window);
-        glfwTerminate(); glfwSetErrorCallback(null); errors.free();
+        try {
+            finish();
+            RenderSystem.shutdownRenderer();
+        } finally {
+            GL.setCapabilities(null);
+            backend.unloadLibrary();
+            SDL_Quit();
+        }
     }
     static final class Target implements AutoCloseable {
         final int width, height, framebuffer;
@@ -111,7 +127,7 @@ final class UiGpuFixture implements AutoCloseable {
                 MemoryUtil.memFree(data);
             }
         }
-        int channel(byte[] bytes, int x, int y, int channel) { return bytes[((height - y - 1) * width + x) * 4 + channel] & 255; }
+        int channel(byte[] bytes, int x, int y, int channel) { return bytes[(y * width + x) * 4 + channel] & 255; }
         void pixel(int x, int y, int r, int g, int b, int a, String message) {
             byte[] data = read(); int[] expected = {r, g, b, a};
             for (int c = 0; c < 4; c++) if (Math.abs(channel(data, x, y, c) - expected[c]) > 2)

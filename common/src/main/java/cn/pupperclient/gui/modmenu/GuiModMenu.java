@@ -30,7 +30,7 @@ import cn.pupperclient.skia.font.Fonts;
 import cn.pupperclient.skia.font.Icon;
 import cn.pupperclient.ui.component.Component;
 import cn.pupperclient.ui.theme.MaterialTheme;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class GuiModMenu extends PupperClientGui {
 
@@ -68,12 +68,12 @@ public class GuiModMenu extends PupperClientGui {
 
             @Override
             public void mousePressed(double mouseX, double mouseY, int button) {
-                if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) pressed = isHovered(mouseX, mouseY);
+                if (button == InputConstants.MOUSE_BUTTON_LEFT) pressed = isHovered(mouseX, mouseY);
             }
 
             @Override
             public void mouseReleased(double mouseX, double mouseY, int button) {
-                if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+                if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
                 boolean activate = pressed && isHovered(mouseX, mouseY);
                 pressed = false;
                 if (activate) close();

@@ -17,9 +17,6 @@
 
 package cn.pupperclient.ui.component.impl;
 
-import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
-
 import cn.pupperclient.PupperClient;
 import cn.pupperclient.management.color.api.ColorPalette;
 import cn.pupperclient.skia.Skia;
@@ -63,7 +60,7 @@ public class Keybind extends Component {
 
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
-        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == InputConstants.MOUSE_BUTTON_LEFT) {
             pressAnimation.onPressed(mouseX, mouseY, x, y);
         }
     }
@@ -72,7 +69,7 @@ public class Keybind extends Component {
     public void mouseReleased(double mouseX, double mouseY, int button) {
 
         if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && !binding) {
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) {
                 binding = true;
             }
             pressAnimation.onReleased(mouseX, mouseY, x, y);
@@ -81,10 +78,10 @@ public class Keybind extends Component {
 
         if (binding) {
 
-            if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            if (button == InputConstants.MOUSE_BUTTON_MIDDLE) {
                 setKeyCode(InputConstants.UNKNOWN);
-            } else if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT && button != GLFW.GLFW_MOUSE_BUTTON_RIGHT
-                    && button != GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            } else if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT
+                    && button != InputConstants.MOUSE_BUTTON_MIDDLE) {
                 setKeyCode(InputConstants.Type.MOUSE.getOrCreate(button));
             }
 
@@ -95,9 +92,9 @@ public class Keybind extends Component {
     }
 
     @Override
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
+    public void keyPressed(int key, int shortcutKey, int modifiers) {
         if (binding) {
-            setKeyCode(InputConstants.getKey(new KeyEvent(keyCode, scanCode, modifiers)));
+            setKeyCode(InputConstants.Type.KEYBOARD.getOrCreate(key));
             this.binding = false;
         }
     }

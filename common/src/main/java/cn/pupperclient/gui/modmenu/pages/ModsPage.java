@@ -40,7 +40,7 @@ import cn.pupperclient.utils.language.Language;
 import cn.pupperclient.utils.misc.SearchUtils;
 import cn.pupperclient.utils.mouse.MouseUtils;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class ModsPage extends Page {
 
@@ -270,7 +270,7 @@ public class ModsPage extends Page {
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
         super.mousePressed(mouseX, mouseY, button);
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         updateFilteredItems();
         pressedCategory = categoryAt(mouseX, mouseY);
         pressed = hit(mouseX, mouseY);
@@ -279,7 +279,7 @@ public class ModsPage extends Page {
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
         super.mouseReleased(mouseX, mouseY, button);
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         Category category = pressedCategory;
         pressedCategory = null;
         Hit target = pressed;

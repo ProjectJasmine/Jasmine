@@ -24,7 +24,7 @@ import cn.pupperclient.skia.Skia;
 import cn.pupperclient.skia.font.Fonts;
 import cn.pupperclient.ui.component.Component;
 import cn.pupperclient.utils.mouse.ScrollHelper;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** An independent Playing Next panel; revision checks keep drag/remove actions on the intended song. */
 public final class MusicQueueView extends Component {
@@ -83,10 +83,10 @@ public final class MusicQueueView extends Component {
     }
     public void mousePressed(double mx, double my, int button, boolean twice) {
         pressed = -1; dragging = false; doubled = twice;
-        clearPressed = button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 48, y, 48, 48);
-        addPressed = button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x, y + height - 48, (width - 8) / 2, 48);
-        savePressed = button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + (width + 8) / 2, y + height - 48, (width - 8) / 2, 48);
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !MusicUi.inside(mx, my, x, y + 180, width, height - 236)) return;
+        clearPressed = button == InputConstants.MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 48, y, 48, 48);
+        addPressed = button == InputConstants.MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x, y + height - 48, (width - 8) / 2, 48);
+        savePressed = button == InputConstants.MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + (width + 8) / 2, y + height - 48, (width - 8) / 2, 48);
+        if (button != InputConstants.MOUSE_BUTTON_LEFT || !MusicUi.inside(mx, my, x, y + 180, width, height - 236)) return;
         var snapshot = PupperClient.getInstance().getMusicManager().getQueue().snapshot();
         int index = (int) ((my - y - 180 - scroll.getValue()) / 64);
         if (index < 0 || index >= snapshot.upcoming().size()) return;
@@ -94,7 +94,7 @@ public final class MusicQueueView extends Component {
     }
     @Override public void mouseReleased(double mx, double my, int button) {
         var manager = PupperClient.getInstance().getMusicManager();
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             if (clearPressed && MusicUi.inside(mx, my, x + width - 48, y, 48, 48)) manager.getQueue().clear();
             if (addPressed && MusicUi.inside(mx, my, x, y + height - 48, (width - 8) / 2, 48)) add.run();
             if (savePressed && MusicUi.inside(mx, my, x + (width + 8) / 2, y + height - 48, (width - 8) / 2, 48)) save.run();

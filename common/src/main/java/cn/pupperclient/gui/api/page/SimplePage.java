@@ -59,7 +59,7 @@ public class SimplePage {
     public void charTyped(int chr) {
     }
 
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
+    public void keyPressed(int keyCode, int shortcutKey, int modifiers) {
     }
 
     public void onClosed() {

@@ -17,10 +17,10 @@
 
 package cn.pupperclient.ui.render;
 
-import com.mojang.blaze3d.GpuFormat;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 /** Explicit ownership of a Blaze3D texture and view; borrowed game textures never enter this class. */
 final class UiTexture implements AutoCloseable {

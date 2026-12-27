@@ -19,7 +19,7 @@ package cn.pupperclient.ui.component.impl;
 
 import java.awt.Color;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.PupperClient;
 import cn.pupperclient.animation.SimpleAnimation;
@@ -72,7 +72,7 @@ public class HctColorPicker extends Component {
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
 
-        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = true;
         }
     }

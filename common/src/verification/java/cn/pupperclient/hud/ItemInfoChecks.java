@@ -50,8 +50,8 @@ public final class ItemInfoChecks {
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        // 26.2 binds default item components after the data-driven registries are ready.
-        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistries.createLookup()).forEach(pending -> pending.apply());
+        // Default item components are bound after the data-driven registries are ready.
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistries.createWorldLookup()).forEach(pending -> pending.apply());
         totals();
         selectionLifetime();
         enchantments();

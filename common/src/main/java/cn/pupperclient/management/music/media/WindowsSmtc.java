@@ -27,7 +27,7 @@ import java.util.function.IntConsumer;
 import java.util.function.DoubleConsumer;
 import static java.lang.foreign.ValueLayout.*;
 
-/** SMTC belongs to our top-level GLFW window. All COM operations live on one platform/MTA thread. */
+/** SMTC belongs to our top-level window. All COM operations live on one platform/MTA thread. */
 public final class WindowsSmtc implements AutoCloseable {
     public record Snapshot(String identity, String title, String artist, String album, String artwork,
             boolean playing, boolean hasTrack, boolean canSwitch, float position, float duration) {

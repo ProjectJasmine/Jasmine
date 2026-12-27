@@ -17,6 +17,7 @@
 
 package cn.pupperclient.mixin.core.minecraft.entity;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,13 +30,13 @@ import cn.pupperclient.management.mod.impl.render.ClearViewMod;
 import cn.pupperclient.mixin.interfaces.IMixinLivingEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -45,30 +46,17 @@ public abstract class MixinLivingEntity extends Entity implements IMixinLivingEn
     @Shadow
     private int noJumpDelay;
 
-    @Shadow
-    public int swingTime;
-
-    @Shadow
-    public boolean swinging;
-
-    @Shadow
-    public InteractionHand swingingArm;
+    @Shadow @Final
+    private LivingEntity.SwingState swingState;
 
     public MixinLivingEntity(EntityType<?> type, Level world) {
         super(type, world);
     }
 
     @Shadow
-    protected abstract int getCurrentSwingDuration();
-
-    @Shadow
-    public abstract void jumpFromGround();
-
-    @Shadow
-    public abstract float getViewYRot(float tickDelta);
-
-    @Shadow
-    protected abstract void defineSynchedData(SynchedEntityData.Builder builder);
+    private int getModifiedSwingDuration(SwingAnimation animation) {
+        throw new AssertionError("Swing duration shadow was not transformed");
+    }
 
     @Inject(method = "aiStep", at = @At("HEAD"))
     public void onNoJumpDelay(CallbackInfo ci) {
@@ -116,10 +104,8 @@ public abstract class MixinLivingEntity extends Entity implements IMixinLivingEn
 
     @Override
     public void pupperClient$fakeSwingHand(InteractionHand hand) {
-        if (!this.swinging || this.swingTime >= this.getCurrentSwingDuration() / 2 || this.swingTime < 0) {
-            this.swingTime = -1;
-            this.swinging = true;
-            this.swingingArm = hand;
-        }
+        // The visual-only swing must bypass LocalPlayer.swing, which also sends input to the server.
+        SwingAnimation animation = SwingAnimation.DEFAULT;
+        swingState.startIfAble(hand, animation, getModifiedSwingDuration(animation));
     }
 }

@@ -17,7 +17,7 @@
 
 package cn.pupperclient.management.mod.impl.player;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.skia.font.Icon;
 
@@ -37,7 +37,7 @@ public class FreelookMod extends PerspectiveMod {
 
     @Override
     protected int defaultKey() {
-        return GLFW.GLFW_KEY_B;
+        return InputConstants.KEY_B;
     }
 
     public static FreelookMod getInstance() {

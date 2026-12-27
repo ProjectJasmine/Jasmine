@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import cn.pupperclient.PupperClient;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.gui.api.PupperClientGui;
 import cn.pupperclient.gui.api.page.Page;
@@ -43,6 +43,7 @@ import cn.pupperclient.utils.thread.Multithreading;
 import cn.pupperclient.utils.file.FileDialog;
 import cn.pupperclient.utils.language.I18n;
 import cn.pupperclient.utils.mouse.MouseUtils;
+import cn.pupperclient.utils.system.PlatformKeys;
 
 import it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair;
 
@@ -172,7 +173,7 @@ public class ProfileAddPage extends SimplePage {
             float iconX = x + offset + 20 + (icon.ordinal() * iconSize) + (icon.ordinal() * 12);
             float iconY = y + offset + 106;
 
-            if(MouseUtils.isInside(mouseX, mouseY, iconX, iconY, iconSize, iconSize) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if(MouseUtils.isInside(mouseX, mouseY, iconX, iconY, iconSize, iconSize) && button == InputConstants.MOUSE_BUTTON_LEFT) {
 
                 if(icon.equals(ProfileIcon.CUSTOM)) {
 
@@ -205,14 +206,19 @@ public class ProfileAddPage extends SimplePage {
     }
 
     @Override
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
-        super.keyPressed(keyCode, scanCode, modifiers);
+    public void keyPressed(int keyCode, int shortcutKey, int modifiers) {
+        super.keyPressed(keyCode, shortcutKey, modifiers);
 
-        for (Component component : components) {
-            component.keyPressed(keyCode, scanCode, modifiers);
+        if (shortcutKey == InputConstants.KEYCODE_F && PlatformKeys.isCommand(modifiers)) {
+            nameField.setFocused(true);
+            return;
         }
 
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        for (Component component : components) {
+            component.keyPressed(keyCode, shortcutKey, modifiers);
+        }
+
+        if (keyCode == InputConstants.KEY_ESCAPE) {
             parent.setClosable(true);
             parent.setCurrentPage(prevPage);
         }

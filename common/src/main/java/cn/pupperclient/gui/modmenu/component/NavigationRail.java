@@ -34,7 +34,7 @@ import cn.pupperclient.ui.theme.MaterialTheme;
 import cn.pupperclient.utils.language.I18n;
 import cn.pupperclient.utils.language.Language;
 import cn.pupperclient.utils.mouse.MouseUtils;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class NavigationRail extends Component {
 
@@ -111,12 +111,12 @@ public class NavigationRail extends Component {
 
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) pressed = hit(mouseX, mouseY);
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) pressed = hit(mouseX, mouseY);
     }
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         int target = pressed;
         pressed = NONE;
         if (target == NONE || target != hit(mouseX, mouseY)) return;

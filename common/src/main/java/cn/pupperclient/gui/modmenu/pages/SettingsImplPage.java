@@ -32,7 +32,7 @@ import cn.pupperclient.skia.font.Icon;
 import cn.pupperclient.utils.misc.SearchUtils;
 import cn.pupperclient.utils.language.I18n;
 import cn.pupperclient.utils.mouse.MouseUtils;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -161,7 +161,7 @@ public class SettingsImplPage extends Page {
 
         mouseY = mouseY - scrollHelper.getValue();
         if (!overContent) mouseX = -Double.MAX_VALUE;
-        morePressed = button == GLFW.GLFW_MOUSE_BUTTON_LEFT && overMore(mouseX, mouseY);
+        morePressed = button == InputConstants.MOUSE_BUTTON_LEFT && overMore(mouseX, mouseY);
 
         for (SettingBar b : bars) {
 
@@ -181,10 +181,10 @@ public class SettingsImplPage extends Page {
         mouseY = mouseY - scrollHelper.getValue();
         if (!overContent) mouseX = -Double.MAX_VALUE;
 
-        boolean toggleMore = morePressed && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && overMore(mouseX, mouseY);
+        boolean toggleMore = morePressed && button == InputConstants.MOUSE_BUTTON_LEFT && overMore(mouseX, mouseY);
         morePressed = false;
         if (toggleMore) {
-            for (SettingBar bar : bars) bar.mousePressed(-Double.MAX_VALUE, -Double.MAX_VALUE, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            for (SettingBar bar : bars) bar.mousePressed(-Double.MAX_VALUE, -Double.MAX_VALUE, InputConstants.MOUSE_BUTTON_LEFT);
             showMore = !showMore;
             rebuildSettingBars();
             return;
@@ -215,8 +215,8 @@ public class SettingsImplPage extends Page {
     }
 
     @Override
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
-        super.keyPressed(keyCode, scanCode, modifiers);
+    public void keyPressed(int keyCode, int shortcutKey, int modifiers) {
+        super.keyPressed(keyCode, shortcutKey, modifiers);
 
         for (SettingBar b : bars) {
 
@@ -224,10 +224,10 @@ public class SettingsImplPage extends Page {
                 continue;
             }
 
-            b.keyPressed(keyCode, scanCode, modifiers);
+            b.keyPressed(keyCode, shortcutKey, modifiers);
         }
 
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (keyCode == InputConstants.KEY_ESCAPE) {
             parent.setClosable(true);
             parent.setCurrentPage(prevPage);
         }

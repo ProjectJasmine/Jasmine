@@ -26,7 +26,7 @@ import io.github.humbleui.skija.Image;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Owns one modal login attempt and its transient QR image, never the shared login service. */
 public final class MusicAccountDialog {
@@ -197,7 +197,7 @@ public final class MusicAccountDialog {
         if (!login.account().authenticated() && tab == MusicAccountUi.Tab.PHONE && !busy) {
             phone.mousePressed(mx, my, button); captcha.mousePressed(mx, my, button);
         }
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         if (!login.account().authenticated()) for (var choice : MusicAccountUi.Tab.values())
             if (MusicAccountUi.tabBox(choice).contains(mx, my)) { pressedTab = choice; return; }
         for (var action : MusicAccountUi.Action.values()) if (enabled(action) && MusicAccountUi.actionBox(action).contains(mx, my)) {
@@ -206,7 +206,7 @@ public final class MusicAccountDialog {
     }
     public void mouseReleased(double mx, double my, int button) {
         var action = pressed; var choice = pressedTab; pressed = null; pressedTab = null;
-        if (!open || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (!open || button != InputConstants.MOUSE_BUTTON_LEFT) return;
         if (choice != null && MusicAccountUi.tabBox(choice).contains(mx, my)) { chooseTab(choice); return; }
         if (action == null || !enabled(action) || !MusicAccountUi.actionBox(action).contains(mx, my)) return;
         switch (action) {
@@ -224,22 +224,22 @@ public final class MusicAccountDialog {
         if (!open || busy || login.account().authenticated() || tab != MusicAccountUi.Tab.PHONE || chr < '0' || chr > '9') return;
         if (phone.isFocused()) phone.charTyped(chr); else if (captcha.isFocused()) captcha.charTyped(chr);
     }
-    public void keyPressed(int key, int scancode, int modifiers) {
+    public void keyPressed(int key, int shortcutKey, int modifiers) {
         if (!open) return;
-        if (key == GLFW.GLFW_KEY_ESCAPE) { close(); return; }
+        if (key == InputConstants.KEY_ESCAPE) { close(); return; }
         if (login.account().authenticated() || tab != MusicAccountUi.Tab.PHONE || busy) return;
-        if (key == GLFW.GLFW_KEY_TAB) {
+        if (key == InputConstants.KEY_TAB) {
             boolean phoneFocused = phone.isFocused(); blur();
-            if (phoneFocused) captcha.mousePressed(captcha.getX() + 1, captcha.getY() + 1, GLFW.GLFW_MOUSE_BUTTON_LEFT); else focusPhone();
-        } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) signIn();
-        else if (phone.isFocused()) phone.keyPressed(key, scancode, modifiers);
-        else if (captcha.isFocused()) captcha.keyPressed(key, scancode, modifiers);
+            if (phoneFocused) captcha.setFocused(true); else focusPhone();
+        } else if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) signIn();
+        else if (phone.isFocused()) phone.keyPressed(key, shortcutKey, modifiers);
+        else if (captcha.isFocused()) captcha.keyPressed(key, shortcutKey, modifiers);
     }
     private void focusPhone() {
-        layoutInputs(); phone.mousePressed(phone.getX() + 1, phone.getY() + 1, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        layoutInputs(); phone.setFocused(true);
     }
     private void blur() {
-        phone.mousePressed(-1_000_000, -1_000_000, GLFW.GLFW_MOUSE_BUTTON_LEFT);
-        captcha.mousePressed(-1_000_000, -1_000_000, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        phone.setFocused(false);
+        captcha.setFocused(false);
     }
 }

@@ -23,7 +23,7 @@ import java.util.Random;
 import cn.pupperclient.utils.render.SodiumItemVertexBatch;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.caffeinemc.mods.sodium.api.util.NormI8;
 import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
 import net.caffeinemc.mods.sodium.api.vertex.format.common.EntityVertex;
@@ -104,7 +104,7 @@ public final class ItemVertexChecks {
                 PoseStack poses = new PoseStack();
                 if (poseIndex != 0) {
                     poses.translate(12.25F, -3.5F, 0.125F);
-                    poses.mulPose(new Quaternionf().rotationXYZ(0.32F * poseIndex, -0.4F, 1.1F));
+                    poses.rotate(new Quaternionf().rotationXYZ(0.32F * poseIndex, -0.4F, 1.1F));
                 }
                 if (poseIndex == 2) poses.scale(2, 2, 2);
                 if (poseIndex == 3) poses.scale(0.5F, 3, 1.25F);
@@ -155,7 +155,7 @@ public final class ItemVertexChecks {
                     attributes(instance, index);
                     encoder.write(buffer + (long) (index - base) * BYTES, quads[index], instance);
                 }
-                writer.push(stack, buffer, (limit - base) * 4, EntityVertex.FORMAT);
+                writer.sodium$push(stack, buffer, (limit - base) * 4, EntityVertex.FORMAT);
             }
         }
     }
@@ -175,7 +175,7 @@ public final class ItemVertexChecks {
         for (int index = 0; index < items; index++) {
             PoseStack stack = new PoseStack();
             stack.translate(index % 32, 0.2F, index / 32);
-            stack.mulPose(new Quaternionf().rotationY(index * 0.17F));
+            stack.rotate(new Quaternionf().rotationY(index * 0.17F));
             stack.scale(0.5F, 0.5F, 0.5F);
             poses[index] = stack.last();
         }
@@ -229,7 +229,7 @@ public final class ItemVertexChecks {
             MemoryUtil.memByteBuffer(address, bytes).get(result);
             return result;
         }
-        @Override public void push(MemoryStack stack, long source, int count, VertexFormat format) {
+        @Override public void sodium$push(MemoryStack stack, long source, int count, VertexFormat format) {
             if (format != EntityVertex.FORMAT) throw new AssertionError("Changed vertex format");
             int length = count * EntityVertex.STRIDE;
             if (length > capacity - bytes) throw new AssertionError("Vertex staging overflow");
@@ -261,23 +261,23 @@ public final class ItemVertexChecks {
                 normals[vertex] = variedNormals && vertex == 0 ? 0 : NormI8.pack(normal);
             }
         }
-        @Override public float getX(int vertex) { return coordinates[vertex * 3]; }
-        @Override public float getY(int vertex) { return coordinates[vertex * 3 + 1]; }
-        @Override public float getZ(int vertex) { return coordinates[vertex * 3 + 2]; }
-        @Override public int getColor(int vertex) { return 0x80241742 + index * 397 + vertex * 199; }
-        @Override public float getTexU(int vertex) { return vertex / 4.0F; }
-        @Override public float getTexV(int vertex) { return (vertex + 1) / 4.0F; }
-        @Override public int getVertexNormal(int vertex) { return normals[vertex]; }
-        @Override public int getFaceNormal() { return NormI8.pack(0, 1, 0); }
-        @Override public int getLight(int vertex) { return 0; }
-        @Override public int getFlags() { return 0; }
-        @Override public int getTintIndex() { return -1; }
-        @Override public TextureAtlasSprite getSprite() { return null; }
-        @Override public Direction getLightFace() { return Direction.UP; }
-        @Override public int getMaxLightQuad(int vertex) { return 0; }
-        @Override public ModelQuadFacing getNormalFace() { return ModelQuadFacing.POS_Y; }
-        @Override public boolean hasShade() { return true; }
-        @Override public boolean hasAO() { return true; }
-        @Override public int getLightEmission() { return index % 16; }
+        @Override public float sodium$getX(int vertex) { return coordinates[vertex * 3]; }
+        @Override public float sodium$getY(int vertex) { return coordinates[vertex * 3 + 1]; }
+        @Override public float sodium$getZ(int vertex) { return coordinates[vertex * 3 + 2]; }
+        @Override public int sodium$getColor(int vertex) { return 0x80241742 + index * 397 + vertex * 199; }
+        @Override public float sodium$getTexU(int vertex) { return vertex / 4.0F; }
+        @Override public float sodium$getTexV(int vertex) { return (vertex + 1) / 4.0F; }
+        @Override public int sodium$getVertexNormal(int vertex) { return normals[vertex]; }
+        @Override public int sodium$getFaceNormal() { return NormI8.pack(0, 1, 0); }
+        @Override public int sodium$getLight(int vertex) { return 0; }
+        @Override public int sodium$getFlags() { return 0; }
+        @Override public int sodium$getTintIndex() { return -1; }
+        @Override public TextureAtlasSprite sodium$getSprite() { return null; }
+        @Override public Direction sodium$getLightFace() { return Direction.UP; }
+        @Override public int sodium$getMaxLightQuad(int vertex) { return 0; }
+        @Override public ModelQuadFacing sodium$getNormalFace() { return ModelQuadFacing.POS_Y; }
+        @Override public boolean sodium$hasShade() { return true; }
+        @Override public boolean sodium$hasAO() { return true; }
+        @Override public int sodium$getLightEmission() { return index % 16; }
     }
 }

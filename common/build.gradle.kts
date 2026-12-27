@@ -87,6 +87,15 @@ val verifyScrollRouting = tasks.register<JavaExec>("verifyScrollRouting") {
 }
 tasks.check { dependsOn(verifyScrollRouting) }
 
+val verifySdlInput = tasks.register<JavaExec>("verifySdlInput") {
+    group = "verification"
+    description = "Checks SDL key handling and migration of legacy bindings."
+    dependsOn(verification.classesTaskName)
+    classpath = verification.runtimeClasspath
+    mainClass.set("cn.pupperclient.management.config.impl.SdlInputChecks")
+}
+tasks.check { dependsOn(verifySdlInput) }
+
 // The bus scans declared members, so a listener moved to a base class must still register.
 val verifyEventBus = tasks.register<JavaExec>("verifyEventBus") {
     group = "verification"

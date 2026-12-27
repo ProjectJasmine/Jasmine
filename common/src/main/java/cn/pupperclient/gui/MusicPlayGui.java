@@ -25,7 +25,7 @@ import cn.pupperclient.skia.Skia;
 import cn.pupperclient.ui.component.Component;
 import cn.pupperclient.ui.theme.MaterialTheme;
 import cn.pupperclient.utils.system.PlatformKeys;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Shared desktop player with focused browsing and cover-driven full-window lyrics. */
 public class MusicPlayGui extends SimplePupperClientGui {
@@ -79,6 +79,7 @@ public class MusicPlayGui extends SimplePupperClientGui {
     }
     private void openAccount() {
         controls.cancelPointer();
+        clearTextInputFocus();
         if (!PupperClient.getInstance().getMusicManager().getService().apiConfiguration().snapshot().trustedAccounts()) {
             setPage(Page.SETTINGS); settings.openConnection(); return;
         }
@@ -170,7 +171,7 @@ public class MusicPlayGui extends SimplePupperClientGui {
         if (menuPressed) { menu.mousePressed(mx, my, button); return true; }
         if (fullscreen) {
             var back = MusicPlayerLayout.nowPlaying(viewport.width(), viewport.height()).back();
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && back.contains(mx, my)) pressed = new Press(back, () -> setFullscreen(false), true);
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && back.contains(mx, my)) pressed = new Press(back, () -> setFullscreen(false), true);
             else {
                 if (panel == MusicPlayerLayout.Panel.QUEUE) queue.mousePressed(mx, my, button, doubled);
                 else lyrics.mousePressed(mx, my, button);
@@ -178,9 +179,10 @@ public class MusicPlayGui extends SimplePupperClientGui {
             }
             return true;
         }
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) pressed = navigationAt(mx, my);
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) pressed = navigationAt(mx, my);
         if (pressed != null) { library.blurInput(); settings.blurInput(); return true; }
         if (page == Page.LIBRARY) library.mousePressed(mx, my, button, doubled); else active().mousePressed(mx, my, button);
+        if (menu.isOpen()) clearTextInputFocus();
         if (panel == MusicPlayerLayout.Panel.QUEUE) queue.mousePressed(mx, my, button, doubled);
         controls.mousePressed(mx, my, button); return true;
     }
@@ -192,10 +194,11 @@ public class MusicPlayGui extends SimplePupperClientGui {
         if (menuPressed) { menuPressed = false; menu.mouseReleased(mx, my, button); return true; }
         Press press = pressed; pressed = null;
         if (press != null) {
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && fullscreen == press.fullscreen() && press.box().contains(mx, my)) press.action().run(); return true;
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && fullscreen == press.fullscreen() && press.box().contains(mx, my)) press.action().run(); return true;
         }
         if (fullscreen) { if (panel == MusicPlayerLayout.Panel.QUEUE) queue.mouseReleased(mx, my, button); else lyrics.mouseReleased(mx, my, button); }
         else { active().mouseReleased(mx, my, button); if (panel == MusicPlayerLayout.Panel.QUEUE) queue.mouseReleased(mx, my, button); }
+        if (menu.isOpen()) clearTextInputFocus();
         controls.mouseReleased(mx, my, button); return true;
     }
     @Override public boolean onMouseScrolled(double x, double y, double horizontal, double vertical) {
@@ -213,25 +216,26 @@ public class MusicPlayGui extends SimplePupperClientGui {
         else if (!fullscreen && !menu.isOpen()) active().charTyped(chr);
         return true;
     }
-    @Override public boolean onKeyPressed(int key, int scancode, int modifiers) {
-        if (account.isOpen()) { account.keyPressed(key, scancode, modifiers); return true; }
-        if (!fullscreen && library.dialogOpen()) { library.keyPressed(key, scancode, modifiers); return true; }
+    @Override public boolean onKeyPressed(int key, int shortcutKey, int modifiers) {
+        if (account.isOpen()) { account.keyPressed(key, shortcutKey, modifiers); return true; }
+        if (!fullscreen && library.dialogOpen()) { library.keyPressed(key, shortcutKey, modifiers); return true; }
         if (menu.keyPressed(key)) return true;
-        if (key == GLFW.GLFW_KEY_ESCAPE) {
+        if (key == InputConstants.KEY_ESCAPE) {
             if (fullscreen) { setFullscreen(false); return true; }
             if (panel != MusicPlayerLayout.Panel.NONE) { panel = MusicPlayerLayout.Panel.NONE; layout(viewport()); return true; }
             if (page != Page.LIBRARY) { navigate(MusicLibraryView.Tab.SEARCH); return true; }
             if (library.back()) return true;
-            return super.onKeyPressed(key, scancode, modifiers);
+            return super.onKeyPressed(key, shortcutKey, modifiers);
         }
-        if (key == GLFW.GLFW_KEY_F && (modifiers & PlatformKeys.command()) != 0) {
+        if (shortcutKey == InputConstants.KEYCODE_F && (modifiers & PlatformKeys.command()) != 0) {
             if (fullscreen) setFullscreen(false); navigate(MusicLibraryView.Tab.SEARCH);
-        } else if (key == GLFW.GLFW_KEY_SPACE && (fullscreen || !(page == Page.LIBRARY && library.isInputFocused()
+        } else if (key == InputConstants.KEY_SPACE && (fullscreen || !(page == Page.LIBRARY && library.isInputFocused()
                 || page == Page.SETTINGS && settings.isInputFocused()))) PupperClient.getInstance().getMusicManager().switchPlayBack();
-        else if (!fullscreen) active().keyPressed(key, scancode, modifiers);
+        else if (!fullscreen) active().keyPressed(key, shortcutKey, modifiers);
         return true;
     }
     @Override public void removed() {
+        super.removed();
         artworkPalette.close();
         if (account != null) account.dispose(); if (cloud != null) cloud.dispose();
         if (library != null) library.dispose(); if (controls != null) controls.cancelPointer();

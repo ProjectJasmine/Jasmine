@@ -17,7 +17,7 @@
 
 package cn.pupperclient.ui.component.impl.text;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.PupperClient;
 import cn.pupperclient.animation.Animation;
@@ -33,7 +33,6 @@ import cn.pupperclient.ui.component.handler.impl.TextHandler;
 import cn.pupperclient.ui.theme.MaterialTheme;
 import cn.pupperclient.ui.theme.MaterialControls;
 import cn.pupperclient.utils.mouse.MouseUtils;
-import cn.pupperclient.utils.system.PlatformKeys;
 
 public class TextField extends Component {
 
@@ -92,7 +91,7 @@ public class TextField extends Component {
 
         boolean isInside = MouseUtils.isInside(mouseX, mouseY, x, y, width, height);
 
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
 
             if (isInside && !isFocused()) {
                 input.setFocused(true);
@@ -103,12 +102,8 @@ public class TextField extends Component {
     }
 
     @Override
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (PlatformKeys.isCommand(modifiers) && keyCode == GLFW.GLFW_KEY_F && !isFocused()) {
-            input.setFocused(true);
-        } else {
-            input.keyPressed(keyCode, scanCode, modifiers);
-        }
+    public void keyPressed(int key, int shortcutKey, int modifiers) {
+        input.keyPressed(key, shortcutKey, modifiers);
     }
 
     @Override
@@ -131,5 +126,9 @@ public class TextField extends Component {
 
     public boolean isFocused() {
         return input.isFocused();
+    }
+
+    public void setFocused(boolean focused) {
+        input.setFocused(focused);
     }
 }

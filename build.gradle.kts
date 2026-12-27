@@ -17,10 +17,21 @@ allprojects {
         maven("https://neoforged.forgecdn.net/releases")
         maven("https://neoforged.forgecdn.net/mojang-meta")
         maven("https://maven.architectury.dev/")
-        maven("https://maven.neoforged.net/releases/")
-        maven("https://maven.fabricmc.net/")
+        maven("https://maven.neoforged.net/releases/") {
+            content {
+                includeGroupByRegex("net\\.(neoforged|minecraftforge)(\\..*)?")
+                includeGroup("cpw.mods")
+            }
+        }
+        exclusiveContent {
+            forRepository { maven("https://maven.fabricmc.net/") }
+            filter { includeGroupByRegex("net\\.fabricmc(\\..*)?") }
+        }
         maven("https://jitpack.io")
-        maven("https://api.modrinth.com/maven")
+        exclusiveContent {
+            forRepository { maven("https://api.modrinth.com/maven") }
+            filter { includeGroup("maven.modrinth") }
+        }
         maven("https://maven.lenni0451.net/everything")
         maven("https://repo.viaversion.com/")
         maven("https://repo.opencollab.dev/maven-snapshots/")

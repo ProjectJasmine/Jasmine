@@ -31,7 +31,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Desktop browsing: select a row, play its artwork/double-click, and use explicit contextual actions. */
 public final class MusicLibraryView extends Component {
@@ -80,7 +80,7 @@ public final class MusicLibraryView extends Component {
         : tab == Tab.PLAYLIST && manager.getLibrary().playlist(playlistId) != null
         ? manager.getLibrary().playlist(playlistId).name() : MusicText.get("music.tab." + tab.name().toLowerCase(Locale.ROOT)); }
     public boolean dialogOpen() { return dialog.isOpen(); }
-    public void blurInput() { search.mousePressed(-1, -1, GLFW.GLFW_MOUSE_BUTTON_LEFT); pressed = null; }
+    public void blurInput() { search.mousePressed(-1, -1, InputConstants.MOUSE_BUTTON_LEFT); pressed = null; }
     public void accountChanged() {
         suspend();
         growingCollection = null;
@@ -106,7 +106,7 @@ public final class MusicLibraryView extends Component {
             observedQuery = search.getText(); selected = ""; scroll.reset(); status("music.status.ready");
             if (next == Tab.LIKED && service.loggedIn("netease")) syncLikes();
         }
-        if (next == Tab.SEARCH) search.keyPressed(GLFW.GLFW_KEY_F, 0, PlatformKeys.command());
+        if (next == Tab.SEARCH) search.keyPressed(InputConstants.KEY_F, InputConstants.KEYCODE_F, PlatformKeys.command());
     }
     public boolean back() {
         if (tab != Tab.BROWSE) return false;
@@ -338,41 +338,41 @@ public final class MusicLibraryView extends Component {
     public void mousePressed(double mx, double my, int button, boolean doubled) {
         if (dialog.isOpen()) { dialog.mousePressed(mx, my, button); return; }
         search.mousePressed(mx, my, button); pressed = null;
-        if (tab == Tab.SEARCH && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (tab == Tab.SEARCH && button == InputConstants.MOUSE_BUTTON_LEFT) {
             for (MusicSearchType type : MusicSearchType.values()) {
                 var box = MusicPlayerLayout.searchType(x, y, type.ordinal());
                 if (box.contains(mx, my)) { pressed = new Press(box.x(), box.y(), box.width(), box.height(), () -> selectSearchType(type)); return; }
             }
         }
         if (tab == Tab.BROWSE) {
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x, y - 3, 48, 48)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x, y - 3, 48, 48)) {
                 pressed = new Press(x, y - 3, 48, 48, this::back); return;
             }
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 104, y + 60, 48, 48)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 104, y + 60, 48, 48)) {
                 pressed = new Press(x + width - 104, y + 60, 48, 48, this::playCollection); return;
             }
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 48, y + 60, 48, 48)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 48, y + 60, 48, 48)) {
                 pressed = new Press(x + width - 48, y + 60, 48, 48, () -> openCollectionMenu(mx, my)); return;
             }
         }
-        if (tab == Tab.PLAYLISTS && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 160, y - 3, 160, 48)) {
+        if (tab == Tab.PLAYLISTS && button == InputConstants.MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 160, y - 3, 160, 48)) {
             pressed = new Press(x + width - 160, y - 3, 160, 48, this::createPlaylist); return;
         }
-        if (tab == Tab.RECENT && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 240, y - 3, 184, 48)) {
+        if (tab == Tab.RECENT && button == InputConstants.MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 240, y - 3, 184, 48)) {
             pressed = new Press(x + width - 240, y - 3, 184, 48, manager::restorePlayback); return;
         }
-        if (tab != Tab.BROWSE && MusicUi.inside(mx, my, x + width - 48, y - 3, 48, 48) && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (tab != Tab.BROWSE && MusicUi.inside(mx, my, x + width - 48, y - 3, 48, 48) && button == InputConstants.MOUSE_BUTTON_LEFT) {
             pressed = new Press(x + width - 48, y - 3, 48, 48, () -> { if (tab == Tab.SEARCH) search(false);
                 else if (tab == Tab.PLAYLIST) openPlaylistMenu(playlistId, mx, my);
                 else if (tab == Tab.RECENT) menu.open(mx, my, List.of(item("music.recent.clear", Icon.DELETE, true,
                     () -> editPlaylist(() -> manager.experience().clearRecent())))); else refresh(); }); return;
         }
-        if (tab == Tab.PLAYLIST && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 104, y - 3, 48, 48)) {
+        if (tab == Tab.PLAYLIST && button == InputConstants.MOUSE_BUTTON_LEFT && MusicUi.inside(mx, my, x + width - 104, y - 3, 48, 48)) {
             pressed = new Press(x + width - 104, y - 3, 48, 48, () -> rows().stream().filter(row -> row.entry().playable()).findFirst()
                 .ifPresent(row -> play(row, false))); return;
         }
         if (manualMore() && MusicUi.inside(mx, my, x + width - 136, y + height - 48, 136, 48)) {
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) pressed = new Press(x + width - 136, y + height - 48, 136, 48,
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) pressed = new Press(x + width - 136, y + height - 48, 136, 48,
                 () -> search(!browser.tracks().isEmpty() || tab == Tab.SEARCH));
             return;
         }
@@ -382,16 +382,16 @@ public final class MusicLibraryView extends Component {
             if (index < 0 || index >= collections.size()) return;
             var collection = collections.get(index); selected = collection.key();
             float rowY = y + listOffset() + index * ROW_HEIGHT + scroll.getValue();
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) pressed = new Press(x, rowY, width, ROW_HEIGHT, () -> openCollection(collection));
-            else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) menu.open(mx, my, List.of(item("music.action.open", Icon.CHEVRON_RIGHT, true, () -> openCollection(collection))));
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) pressed = new Press(x, rowY, width, ROW_HEIGHT, () -> openCollection(collection));
+            else if (button == InputConstants.MOUSE_BUTTON_RIGHT) menu.open(mx, my, List.of(item("music.action.open", Icon.CHEVRON_RIGHT, true, () -> openCollection(collection))));
             return;
         }
         if (tab == Tab.PLAYLISTS) {
             var playlists = playlists(); int index = (int) ((my - y - 80 - scroll.getValue()) / ROW_HEIGHT);
             if (index < 0 || index >= playlists.size()) return;
             var playlist = playlists.get(index); float rowY = y + 80 + index * ROW_HEIGHT + scroll.getValue();
-            if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) openPlaylistMenu(playlist.id(), mx, my);
-            else if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) openPlaylistMenu(playlist.id(), mx, my);
+            else if (button == InputConstants.MOUSE_BUTTON_LEFT) {
                 selected = playlist.id();
                 pressed = mx >= x + width - 56 ? new Press(x + width - 56, rowY + 8, 48, 48,
                     () -> openPlaylistMenu(playlist.id(), mx, rowY + 48)) : new Press(x, rowY, width - 56, 64, () -> openPlaylist(playlist.id()));
@@ -403,8 +403,8 @@ public final class MusicLibraryView extends Component {
         if (index < 0 || index >= rows.size()) return;
         Row row = rows.get(index); selected = row.entry().key();
         float rowY = y + listOffset() + index * ROW_HEIGHT + scroll.getValue();
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) { openRowMenu(row, mx, my); return; }
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT) { openRowMenu(row, mx, my); return; }
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         if (mx >= x + width - 56) pressed = new Press(x + width - 56, rowY + 8, 48, 48, () -> openRowMenu(row, x + width - 288, rowY + 48));
         else if (mx >= x + width - 108) pressed = new Press(x + width - 108, rowY + 8, 48, 48, () -> like(row));
         else if (mx >= x + width - 160) pressed = new Press(x + width - 160, rowY + 8, 48, 48, () -> enqueue(row, false));
@@ -433,7 +433,7 @@ public final class MusicLibraryView extends Component {
     @Override public void mouseReleased(double mx, double my, int button) {
         if (dialog.isOpen()) { dialog.mouseReleased(mx, my, button); return; }
         Press press = pressed; pressed = null;
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && press != null && press.contains(mx, my)) press.action().run();
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && press != null && press.contains(mx, my)) press.action().run();
     }
     private void openRowMenu(Row row, double mx, double my) {
         boolean liked = service.isLiked(row.track(), row.filename());
@@ -570,50 +570,50 @@ public final class MusicLibraryView extends Component {
         if (MusicUi.inside(mx, my, x, y + listOffset(), width, listHeight())) scroll.onScroll(vertical);
     }
     @Override public void charTyped(int chr) { if (dialog.isOpen()) dialog.charTyped(chr); else { search.charTyped(chr); updateQuery(); } }
-    @Override public void keyPressed(int key, int scancode, int modifiers) {
-        if (dialog.isOpen()) { dialog.keyPressed(key, scancode, modifiers); return; }
-        if (tab == Tab.BROWSE && key == GLFW.GLFW_KEY_LEFT && (modifiers & GLFW.GLFW_MOD_ALT) != 0) { back(); return; }
-        if (tab == Tab.SEARCH && key == GLFW.GLFW_KEY_TAB && (modifiers & PlatformKeys.command()) != 0) {
-            int step = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
+    @Override public void keyPressed(int key, int shortcutKey, int modifiers) {
+        if (dialog.isOpen()) { dialog.keyPressed(key, shortcutKey, modifiers); return; }
+        if (tab == Tab.BROWSE && key == InputConstants.KEY_LEFT && (modifiers & InputConstants.MOD_ALT) != 0) { back(); return; }
+        if (tab == Tab.SEARCH && key == InputConstants.KEY_TAB && (modifiers & PlatformKeys.command()) != 0) {
+            int step = (modifiers & InputConstants.MOD_SHIFT) != 0 ? -1 : 1;
             var types = MusicSearchType.values(); selectSearchType(types[Math.floorMod(browser.type().ordinal() + step, types.length)]); return;
         }
         if (search.isFocused()) {
-            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) { if (tab == Tab.SEARCH) search(false); }
-            else search.keyPressed(key, scancode, modifiers);
+            if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) { if (tab == Tab.SEARCH) search(false); }
+            else search.keyPressed(key, shortcutKey, modifiers);
             updateQuery(); return;
         }
         if (tab == Tab.PLAYLISTS) {
             var playlists = playlists(); if (playlists.isEmpty()) return;
             int index = -1;
             for (int i = 0; i < playlists.size(); i++) if (playlists.get(i).id().equals(selected)) index = i;
-            if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
-                index = Math.clamp(index + (key == GLFW.GLFW_KEY_UP ? -1 : 1), 0, playlists.size() - 1);
+            if (key == InputConstants.KEY_UP || key == InputConstants.KEY_DOWN) {
+                index = Math.clamp(index + (key == InputConstants.KEY_UP ? -1 : 1), 0, playlists.size() - 1);
                 selected = playlists.get(index).id(); keepVisible(index);
             }
-            else if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && index >= 0) openPlaylist(playlists.get(index).id());
-            else search.keyPressed(key, scancode, modifiers);
+            else if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && index >= 0) openPlaylist(playlists.get(index).id());
+            else search.keyPressed(key, shortcutKey, modifiers);
             return;
         }
         if (tab == Tab.SEARCH && browser.type() != MusicSearchType.SONGS) {
             var collections = browser.collections(); int index = -1;
             for (int i = 0; i < collections.size(); i++) if (collections.get(i).key().equals(selected)) index = i;
-            if ((key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) && !collections.isEmpty()) {
-                index = Math.clamp(index + (key == GLFW.GLFW_KEY_UP ? -1 : 1), 0, collections.size() - 1);
+            if ((key == InputConstants.KEY_UP || key == InputConstants.KEY_DOWN) && !collections.isEmpty()) {
+                index = Math.clamp(index + (key == InputConstants.KEY_UP ? -1 : 1), 0, collections.size() - 1);
                 selected = collections.get(index).key(); keepVisible(index);
-            } else if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && index >= 0) openCollection(collections.get(index));
-            else search.keyPressed(key, scancode, modifiers);
+            } else if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && index >= 0) openCollection(collections.get(index));
+            else search.keyPressed(key, shortcutKey, modifiers);
             return;
         }
         List<Row> rows = rows();
         int index = -1;
         for (int i = 0; i < rows.size(); i++) if (rows.get(i).entry().key().equals(selected)) { index = i; break; }
-        if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
+        if (key == InputConstants.KEY_UP || key == InputConstants.KEY_DOWN) {
             if (rows.isEmpty()) return;
-            index = Math.clamp(index + (key == GLFW.GLFW_KEY_UP ? -1 : 1), 0, rows.size() - 1);
+            index = Math.clamp(index + (key == InputConstants.KEY_UP ? -1 : 1), 0, rows.size() - 1);
             selected = rows.get(index).entry().key();
             keepVisible(index);
-        } else if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && index >= 0) play(rows.get(index), false);
-        else search.keyPressed(key, scancode, modifiers);
+        } else if ((key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) && index >= 0) play(rows.get(index), false);
+        else search.keyPressed(key, shortcutKey, modifiers);
     }
     private void keepVisible(int index) {
         float top = index * ROW_HEIGHT + scroll.getValue();

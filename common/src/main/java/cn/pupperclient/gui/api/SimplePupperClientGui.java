@@ -18,6 +18,7 @@
 package cn.pupperclient.gui.api;
 
 import cn.pupperclient.skia.Skia;
+import cn.pupperclient.ui.component.impl.text.TextInputHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -38,6 +39,7 @@ public abstract class SimplePupperClientGui extends Screen {
 
     protected final Minecraft client = Minecraft.getInstance();
     private final CoordinateSpace coordinateSpace;
+    private TextInputHelper focusedTextInput;
 
     protected SimplePupperClientGui() {
         this(CoordinateSpace.FRAMEBUFFER);
@@ -100,7 +102,7 @@ public abstract class SimplePupperClientGui extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        return onKeyPressed(event.key(), event.scancode(), event.modifiers());
+        return onKeyPressed(event.key(), event.shortcutKey(), event.modifiers());
     }
 
     @Override
@@ -113,8 +115,34 @@ public abstract class SimplePupperClientGui extends Screen {
     public boolean onMousePressed(double mouseX, double mouseY, int button, boolean doubled) { return false; }
     public boolean onMouseReleased(double mouseX, double mouseY, int button) { return false; }
     public boolean onMouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) { return false; }
-    public boolean onKeyPressed(int keyCode, int scanCode, int modifiers) { return super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers)); }
+    public boolean onKeyPressed(int key, int shortcutKey, int modifiers) { return super.keyPressed(new KeyEvent(key, shortcutKey, modifiers)); }
     public boolean onCharTyped(int chr) { return super.charTyped(new CharacterEvent(chr)); }
+
+    public final boolean isTextInputFocused(TextInputHelper input) {
+        return focusedTextInput == input;
+    }
+
+    public final void setTextInputFocused(TextInputHelper input, boolean focused) {
+        if (focused) {
+            focusedTextInput = input;
+            client.textInputManager().startTextInput(this);
+        } else if (focusedTextInput == input) {
+            clearTextInputFocus();
+        }
+    }
+
+    protected final void clearTextInputFocus() {
+        if (focusedTextInput != null) {
+            focusedTextInput = null;
+            client.textInputManager().stopTextInput(this);
+        }
+    }
+
+    @Override
+    public void removed() {
+        clearTextInputFocus();
+        super.removed();
+    }
 
     private double toScreenX(double guiX) {
         if (coordinateSpace == CoordinateSpace.MINECRAFT_GUI) {

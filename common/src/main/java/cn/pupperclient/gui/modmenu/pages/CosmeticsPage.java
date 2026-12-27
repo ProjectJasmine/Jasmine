@@ -38,7 +38,7 @@ import cn.pupperclient.utils.file.FileDialog;
 import cn.pupperclient.utils.language.I18n;
 import cn.pupperclient.utils.mouse.MouseUtils;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import io.github.humbleui.skija.Font;
 import net.minecraft.client.Minecraft;
@@ -257,7 +257,7 @@ public class CosmeticsPage extends Page {
         super.mousePressed(mouseX, mouseY, button);
         addButton.mousePressed(mouseX, mouseY, button);
 
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             float categoryBarY = y + 56;
             float categoryBarHeight = 24;
             float categoryX = x + 26;
@@ -281,7 +281,7 @@ public class CosmeticsPage extends Page {
         super.mouseReleased(mouseX, mouseY, button);
         addButton.mouseReleased(mouseX, mouseY, button);
 
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT
+        if (button != InputConstants.MOUSE_BUTTON_LEFT
             || MouseUtils.isInside(mouseX, mouseY, addButton.getX(), addButton.getY(), addButton.getWidth(), addButton.getHeight())
             || !MouseUtils.isInside(mouseX, mouseY, x, y + 88, width, height - 88)) {
             return;

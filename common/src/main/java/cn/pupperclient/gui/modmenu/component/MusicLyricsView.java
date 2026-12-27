@@ -24,7 +24,7 @@ import cn.pupperclient.management.music.MusicQueue;
 import cn.pupperclient.management.music.lyric.LyricsManager;
 import cn.pupperclient.management.music.lyric.SongLyrics;
 import cn.pupperclient.ui.component.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Automatically follows playback; wheel browsing returns to the current line after five seconds. */
 public final class MusicLyricsView extends Component {
@@ -97,7 +97,7 @@ public final class MusicLyricsView extends Component {
     }
     @Override public void mousePressed(double mx, double my, int button) {
         cancelPointer();
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         var manager = PupperClient.getInstance().getMusicManager();
         var selection = selection(manager);
         if (MusicNowPlayingUi.retry(bounds()).contains(mx, my) && !selection.pending() && selection.music() != null
@@ -111,13 +111,13 @@ public final class MusicLyricsView extends Component {
         if (line >= 0) { pressedLine = line; lineTarget = selection.music(); lineDocument = document; }
     }
     @Override public void mouseReleased(double mx, double my, int button) {
-        if (retryPressed && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && MusicNowPlayingUi.retry(bounds()).contains(mx, my)) {
+        if (retryPressed && button == InputConstants.MOUSE_BUTTON_LEFT && MusicNowPlayingUi.retry(bounds()).contains(mx, my)) {
             var manager = PupperClient.getInstance().getMusicManager();
             var selection = selection(manager);
             if (!selection.pending() && selection.music() == retryTarget)
                 manager.getService().lyrics().retry(retryTarget);
         }
-        if (pressedLine >= 0 && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (pressedLine >= 0 && button == InputConstants.MOUSE_BUTTON_LEFT) {
             var manager = PupperClient.getInstance().getMusicManager();
             var selection = selection(manager);
             var document = manager.getService().lyrics().get(selection.music()).lyrics();

@@ -26,7 +26,7 @@ import cn.pupperclient.utils.mouse.ScrollHelper;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Consumer;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Raw page offsets survive Created/Collected filtering; late or cancelled pages cannot enter the view. */
 public final class MusicCloudView extends Component implements AutoCloseable {
@@ -95,7 +95,7 @@ public final class MusicCloudView extends Component implements AutoCloseable {
     }
     @Override public void mousePressed(double mx, double my, int button) {
         synchronizeSession();
-        cancelPointer(); if (!visible || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return;
+        cancelPointer(); if (!visible || button != InputConstants.MOUSE_BUTTON_LEFT) return;
         var bounds = box();
         for (var next : MusicCloudUi.Tab.values()) if (MusicCloudUi.tab(bounds, next).contains(mx, my)) {
             arm(MusicCloudUi.tab(bounds, next), () -> { tab = next; scroll.reset(); }); return;
@@ -116,7 +116,7 @@ public final class MusicCloudView extends Component implements AutoCloseable {
     @Override public void mouseReleased(double mx, double my, int button) {
         synchronizeSession();
         var box = pressed; var run = action; cancelPointer();
-        if (visible && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && box != null && box.contains(mx, my)) run.run();
+        if (visible && button == InputConstants.MOUSE_BUTTON_LEFT && box != null && box.contains(mx, my)) run.run();
     }
     @Override public void mouseScrolled(double mx, double my, double horizontal, double vertical) {
         synchronizeSession();

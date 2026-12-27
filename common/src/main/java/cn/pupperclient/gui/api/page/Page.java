@@ -68,8 +68,8 @@ public class Page extends SimplePage {
     }
 
     @Override
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
-        searchBar.keyPressed(keyCode, scanCode, modifiers);
+    public void keyPressed(int keyCode, int shortcutKey, int modifiers) {
+        searchBar.keyPressed(keyCode, shortcutKey, modifiers);
     }
 
     @Override

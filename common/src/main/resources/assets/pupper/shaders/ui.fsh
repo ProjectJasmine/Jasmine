@@ -1,4 +1,5 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
 layout(std140) uniform UiData {
     vec4 Target;
@@ -12,12 +13,12 @@ layout(std140) uniform UiData {
 };
 uniform sampler2D UiImage;
 uniform sampler2D Scene;
-in vec2 localPoint;
-in vec2 devicePoint;
-in vec2 texCoord;
-in vec4 vertexColor;
-flat in vec4 uvBounds;
-out vec4 fragColor;
+layout(location = 0) in vec2 localPoint;
+layout(location = 1) in vec2 devicePoint;
+layout(location = 2) in vec2 texCoord;
+layout(location = 3) in vec4 vertexColor;
+layout(location = 4) flat in vec4 uvBounds;
+layout(location = 0) out vec4 fragColor;
 
 float roundedDistance(vec2 p, vec4 bounds, vec4 radii) {
     vec2 center = bounds.xy + bounds.zw * 0.5;
@@ -34,7 +35,7 @@ vec4 gradient(float t) {
 }
 vec3 sceneAt(vec2 device) {
     vec2 size = vec2(textureSize(Scene, 0));
-    return texture(Scene, vec2(device.x / size.x, 1.0 - device.y / size.y)).rgb;
+    return texture(Scene, device / size).rgb;
 }
 void main() {
     float mask = 1.0;

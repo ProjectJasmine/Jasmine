@@ -35,7 +35,7 @@ public final class FabricProtocolChecks {
         SharedConstants.tryDetectVersion();
 
         Class<?> versionType = Class.forName("com.viaversion.viaversion.api.protocol.version.ProtocolVersion");
-        Class<?> baseType = Class.forName("com.viaversion.viafabricplus.api.ViaFabricPlusBase");
+        Class<?> apiType = Class.forName("com.viaversion.viafabricplus.api.ViaFabricPlusAPI");
         Class<?> facadeType = Class.forName("com.viaversion.viafabricplus.ViaFabricPlus");
 
         Object v1_8 = versionType.getField("v1_8").get(null);
@@ -46,12 +46,12 @@ public final class FabricProtocolChecks {
             "Before ViaFabricPlus initialization, the provider reports native capability");
 
         var selected = new AtomicReference<>(v1_8);
-        Object fixture = Proxy.newProxyInstance(baseType.getClassLoader(), new Class<?>[]{baseType},
+        Object fixture = Proxy.newProxyInstance(apiType.getClassLoader(), new Class<?>[]{apiType},
             (proxy, method, arguments) -> {
-                if (method.getName().equals("getTargetVersion")) return selected.get();
+                if (method.getName().equals("targetVersion")) return selected.get();
                 throw new AssertionError("Unexpected ViaFabricPlus API call: " + method.getName());
             });
-        facadeType.getMethod("init", baseType).invoke(null, fixture);
+        facadeType.getMethod("init", apiType).invoke(null, fixture);
 
         ProtocolAccess.install(provider);
         String expected = (String) versionType.getMethod("getName").invoke(v1_8);

@@ -18,8 +18,8 @@
 package cn.pupperclient.hud;
 
 import cn.pupperclient.mixin.core.minecraft.client.render.MixinTextureAtlas;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.google.gson.JsonParser;
 import java.io.InputStream;
@@ -41,8 +41,10 @@ public final class StartupRenderingChecks {
         guard.setAccessible(true);
         var mixin = new MixinTextureAtlas();
         GpuBuffer previous = RenderSystem.getGlobalSettingsUniform();
-        try (GpuBuffer fixture = new GpuBuffer(GpuBuffer.USAGE_UNIFORM, 64) {
+        try (GpuBuffer fixture = new GpuBuffer() {
             private boolean closed;
+            @Override public int usage() { return USAGE_UNIFORM; }
+            @Override public long size() { return 64; }
             @Override public boolean isClosed() { return closed; }
             @Override public void close() { closed = true; }
             @Override public GpuBufferSlice.MappedView map(long offset, long length, boolean read, boolean write) {

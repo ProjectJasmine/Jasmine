@@ -7,10 +7,6 @@ accessible method net/minecraft/client/Minecraft startUseItem ()V
 # onHitDelayFix
 accessible method net/minecraft/client/Minecraft startAttack ()Z
 
-# ExtendedRenderPipelineBuilder
-accessible method com/mojang/blaze3d/pipeline/RenderPipeline$Builder <init> ()V
-accessible method com/mojang/blaze3d/pipeline/RenderPipeline$Builder withSnippet (Lcom/mojang/blaze3d/pipeline/RenderPipeline$Snippet;)V
-
 # MixinMultiplayerScreen onRemoved
 accessible field net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen serverSelectionList Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList;
 

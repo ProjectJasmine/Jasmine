@@ -32,7 +32,7 @@ import cn.pupperclient.platform.ProtocolSnapshot;
 public final class FabricProtocolProvider implements ProtocolAccess.Provider {
 
     private static final String FACADE = "com.viaversion.viafabricplus.ViaFabricPlus";
-    private static final String BASE = "com.viaversion.viafabricplus.api.ViaFabricPlusBase";
+    private static final String API = "com.viaversion.viafabricplus.api.ViaFabricPlusAPI";
 
     @Override
     public ProtocolSnapshot target() {
@@ -43,7 +43,7 @@ public final class FabricProtocolProvider implements ProtocolAccess.Provider {
 
         Object version;
         try {
-            version = api.getClass().getMethod("getTargetVersion").invoke(api);
+            version = Class.forName(API).getMethod("targetVersion").invoke(api);
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
             // A mod version with a different API, or a proxy that rejects the call.
             return ProtocolAccess.nativeProtocol();
@@ -65,8 +65,7 @@ public final class FabricProtocolProvider implements ProtocolAccess.Provider {
     /**
      * The API object, or {@code null} when ViaFabricPlus is not installed or not ready.
      *
-     * <p>{@code getImpl()} throws while the mod is still loading rather than returning
-     * null, so both outcomes have to be handled.
+     * <p>The facade may throw or return {@code null} while the mod is still loading.
      */
     private static Object api() {
         Class<?> facade;
@@ -77,21 +76,9 @@ public final class FabricProtocolProvider implements ProtocolAccess.Provider {
         }
 
         try {
-            Object api = facade.getMethod("getImpl").invoke(null);
-            if (api == null || !base().isInstance(api)) {
-                return null;
-            }
-            return api;
+            return facade.getMethod("api").invoke(null);
         } catch (ReflectiveOperationException | RuntimeException notReady) {
             return null;
-        }
-    }
-
-    private static Class<?> base() {
-        try {
-            return Class.forName(BASE);
-        } catch (ClassNotFoundException absent) {
-            return Object.class;
         }
     }
 

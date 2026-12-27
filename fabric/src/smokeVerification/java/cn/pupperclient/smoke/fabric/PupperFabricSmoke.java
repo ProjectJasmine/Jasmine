@@ -37,8 +37,9 @@ public final class PupperFabricSmoke implements ClientModInitializer {
     private static ProtocolSnapshot expectedTarget() {
         try {
             Class<?> facade = Class.forName("com.viaversion.viafabricplus.ViaFabricPlus");
-            Object api = facade.getMethod("getImpl").invoke(null);
-            Object version = api.getClass().getMethod("getTargetVersion").invoke(api);
+            Class<?> apiType = Class.forName("com.viaversion.viafabricplus.api.ViaFabricPlusAPI");
+            Object api = facade.getMethod("api").invoke(null);
+            Object version = api == null ? null : apiType.getMethod("targetVersion").invoke(api);
             if (version == null) {
                 return ProtocolAccess.nativeProtocol();
             }

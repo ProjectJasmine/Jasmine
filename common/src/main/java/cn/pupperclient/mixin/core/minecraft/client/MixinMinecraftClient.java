@@ -180,7 +180,7 @@ public abstract class MixinMinecraftClient implements IMixinMinecraftClient {
         method = {"renderFrame"},
         at = @At(
             value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/systems/GpuSurface;blitFromTexture(Lcom/mojang/blaze3d/systems/CommandEncoder;Lcom/mojang/blaze3d/textures/GpuTextureView;)V"
+            target = "Lcom/mojang/renderpearl/api/device/GpuSurface;blitFromTexture(Lcom/mojang/renderpearl/api/commands/CommandEncoder;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V"
         )
     )
     private void onBeforePresentBlit(CallbackInfo ci) {

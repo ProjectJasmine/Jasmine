@@ -25,6 +25,7 @@ import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.architectury.platform.Platform;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState.FoilType;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 
@@ -41,11 +42,12 @@ public final class ItemQuadBatcher {
         List<BakedQuad> quads = submit.quads();
         PoseStack.Pose pose = submit.pose();
         int[] tints = submit.tintLayers();
+        boolean glint = submit.foilType() == FoilType.STANDARD;
         for (int start = 0; start < quads.size();) {
-            RenderType type = quads.get(start).materialInfo().itemRenderType();
+            RenderType type = renderType(quads.get(start), glint);
             int end = start + 1;
             if (type.canConsolidateConsecutiveGeometry()) {
-                while (end < quads.size() && quads.get(end).materialInfo().itemRenderType() == type) end++;
+                while (end < quads.size() && renderType(quads.get(end), glint) == type) end++;
             }
             VertexConsumer consumer = buffers.apply(type);
             boolean written = SODIUM_PRESENT && end - start > 1
@@ -59,6 +61,11 @@ public final class ItemQuadBatcher {
             }
             start = end;
         }
+    }
+
+    private static RenderType renderType(BakedQuad quad, boolean glint) {
+        BakedQuad.MaterialInfo material = quad.materialInfo();
+        return glint ? material.itemGlintRenderType() : material.itemRenderType();
     }
 
     static int tint(int[] tints, BakedQuad.MaterialInfo material) {

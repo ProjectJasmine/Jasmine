@@ -29,7 +29,7 @@ import cn.pupperclient.skia.font.Icon;
 import cn.pupperclient.utils.render.RippleEffect;
 import com.mojang.blaze3d.platform.Window;
 import cn.pupperclient.ui.render.UiCanvas;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -102,8 +102,8 @@ public class ClickEffectMod extends Mod {
     public final EventBus.EventListener<MouseClickEvent> onMouseClick = event -> {
         if ((client.gui.screen() instanceof TitleScreen
             || client.gui.screen() instanceof JoinMultiplayerScreen)
-            && (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT
-            || event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+            && (event.getButton() == InputConstants.MOUSE_BUTTON_LEFT
+            || event.getButton() == InputConstants.MOUSE_BUTTON_RIGHT)
         ) {
             ripples.add(new RippleEffect(
                 (float) event.getMouseX(),

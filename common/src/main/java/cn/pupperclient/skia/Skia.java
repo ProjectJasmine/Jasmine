@@ -25,7 +25,7 @@ import cn.pupperclient.skia.context.SkiaContext;
 import cn.pupperclient.skia.font.TextMetrics;
 import cn.pupperclient.skia.image.ImageHelper;
 import cn.pupperclient.ui.render.UiCanvas;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.humbleui.skija.ClipMode;
 import io.github.humbleui.skija.Font;
 import io.github.humbleui.skija.Image;

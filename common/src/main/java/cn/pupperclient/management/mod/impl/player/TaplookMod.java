@@ -17,7 +17,7 @@
 
 package cn.pupperclient.management.mod.impl.player;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.skia.font.Icon;
 
@@ -34,6 +34,6 @@ public class TaplookMod extends PerspectiveMod {
 
     @Override
     protected int defaultKey() {
-        return GLFW.GLFW_KEY_V;
+        return InputConstants.KEY_V;
     }
 }

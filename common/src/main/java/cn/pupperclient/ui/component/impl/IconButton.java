@@ -29,6 +29,7 @@ import cn.pupperclient.ui.component.handler.impl.ButtonHandler;
 import cn.pupperclient.ui.theme.MaterialTheme;
 import cn.pupperclient.ui.theme.MaterialControls;
 import cn.pupperclient.utils.mouse.MouseUtils;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class IconButton extends Component {
 
@@ -75,14 +76,14 @@ public class IconButton extends Component {
 
     @Override
     public void mousePressed(double mouseX, double mouseY, int button) {
-        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == 0) {
+        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == InputConstants.MOUSE_BUTTON_LEFT) {
             pressAnimation.onPressed(mouseX, mouseY, x, y);
         }
     }
 
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
-        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == 0) {
+        if (MouseUtils.isInside(mouseX, mouseY, x, y, width, height) && button == InputConstants.MOUSE_BUTTON_LEFT) {
             if (handler instanceof ButtonHandler) {
                 ((ButtonHandler) handler).onAction();
             }
