@@ -183,7 +183,7 @@ public final class StartupSmoke {
             menu.navigateTo(ModsPage.class);
             require(menu.getCurrentPage() instanceof ModsPage, "Jasmine UI could not return to Mods");
         } else if (menuPhase == 3) {
-            require(menu.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0)), "Jasmine UI did not consume Escape");
+            require(menu.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0, false)), "Jasmine UI did not consume Escape");
         } else {
             return minecraft.gui.screen() != menu;
         }

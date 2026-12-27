@@ -34,7 +34,7 @@ public final class CapeRenderer {
     public static void renderCapePreview(Identifier capeTexture, float x, float y) {
         if (capeTexture == null) return;
         try {
-            var view = Minecraft.getInstance().getTextureManager().getTexture(capeTexture).getTextureView();
+            var view = Minecraft.getInstance().getTextureManager().getTexture(capeTexture).textureView();
             if (view == null || view.isClosed()) return;
             draw(view, 1, Rect.makeXYWH(x + 2, y + 8, 20, 32));
             draw(view, 12, Rect.makeXYWH(x + 26, y + 8, 20, 32));
@@ -47,7 +47,7 @@ public final class CapeRenderer {
                                                 float width, float height, float radius) {
         if (capeTexture == null) return;
         try {
-            var view = Minecraft.getInstance().getTextureManager().getTexture(capeTexture).getTextureView();
+            var view = Minecraft.getInstance().getTextureManager().getTexture(capeTexture).textureView();
             if (view == null || view.isClosed()) return;
             try (Path path = Path.makeRRect(RRect.makeXYWH(x, y, width, height, radius))) {
                 int saved = Skia.getCanvas().save();

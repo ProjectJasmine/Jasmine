@@ -26,7 +26,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import cn.pupperclient.event.EventBus;
 import cn.pupperclient.event.client.RenderGameOverlayEvent;
 import cn.pupperclient.management.mod.impl.hud.ItemInfoMod;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Hud;
 
 @Mixin(Hud.class)
@@ -40,7 +39,7 @@ public class MixinInGameHud {
     // Both loaders extract effects immediately after the hotbar and its decorations.
     // NeoForge splits the decorations into layers and removes the vanilla dispatcher.
     @Inject(method = "extractEffects", at = @At("HEAD"), require = 1)
-    private void renderMainHud(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
+    private void renderMainHud(GuiGraphicsExtractor context, CallbackInfo ci) {
         EventBus.getInstance().post(new RenderGameOverlayEvent(context));
     }
 }

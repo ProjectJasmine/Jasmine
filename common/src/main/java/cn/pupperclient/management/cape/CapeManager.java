@@ -27,7 +27,8 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 
@@ -35,7 +36,7 @@ public class CapeManager implements Closeable {
     private static CapeManager instance;
 
     private final Map<String, Identifier> loadedCapes = Collections.synchronizedMap(new HashMap<>());
-    private final Map<Identifier, DynamicTexture> loadedCapeTextures = Collections.synchronizedMap(new HashMap<>());
+    private final Map<Identifier, TextureResources> loadedCapeTextures = Collections.synchronizedMap(new HashMap<>());
 
     private String selectedCapeId = null;
 
@@ -83,19 +84,20 @@ public class CapeManager implements Closeable {
     }
 
     private void registerCape(String id, NativeImage image) {
-        DynamicTexture texture;
-        try {
-            texture = new DynamicTexture(() -> "Jasmine Client cape texture", image);
+        TextureResources texture;
+        try (image) {
+            texture = TextureResources.from2dImage(() -> "Jasmine Client cape texture", image);
         } catch (RuntimeException e) {
-            image.close();
             PupperLogger.error("CapeManager", "Failed to create cape texture", e);
             return;
         }
 
         Identifier identifier = Identifier.fromNamespaceAndPath("pupper", texturePath(id));
-        Minecraft.getInstance().getTextureManager().register(identifier, texture);
+        Minecraft.getInstance().getTextureManager().registerProvider(identifier, new ExternalTextureProvider(texture));
+        // ExternalTextureProvider borrows the resources; overlapping loads can replace an earlier upload.
+        TextureResources previous = loadedCapeTextures.put(identifier, texture);
+        if (previous != null) previous.close();
         loadedCapes.put(id, identifier);
-        loadedCapeTextures.put(identifier, texture);
     }
 
     public void unloadCape(String id) {
@@ -107,11 +109,11 @@ public class CapeManager implements Closeable {
 
         Identifier cape = loadedCapes.remove(id);
         if (cape != null) {
-            DynamicTexture texture = loadedCapeTextures.remove(cape);
+            Minecraft.getInstance().getTextureManager().release(cape);
+            TextureResources texture = loadedCapeTextures.remove(cape);
             if (texture != null) {
                 texture.close();
             }
-            Minecraft.getInstance().getTextureManager().release(cape);
         }
     }
 

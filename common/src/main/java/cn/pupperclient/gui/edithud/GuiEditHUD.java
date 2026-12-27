@@ -23,6 +23,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import cn.pupperclient.PupperClient;
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -276,12 +277,12 @@ public class GuiEditHUD extends SimplePupperClientGui {
     }
 
     @Override
-    public boolean onKeyPressed(int keyCode, int shortcutKey, int modifiers) {
-        if (keyCode == InputConstants.KEY_ESCAPE) {
+    public boolean keyPressed(KeyEvent event) {
+        if (event.isEscape()) {
             closeEditor();
             return true;
         }
-        return super.onKeyPressed(keyCode, shortcutKey, modifiers);
+        return super.keyPressed(event);
     }
 
     private void closeEditor() {

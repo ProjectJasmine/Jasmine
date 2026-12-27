@@ -28,13 +28,15 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 
 public class BloodParticleMod extends Mod {
+
+    private static final Identifier STONE_BREAK_SOUND = Identifier.withDefaultNamespace("block.stone.break");
 
     private BooleanSetting soundSetting = new BooleanSetting("setting.sound", "setting.sound.description",
             Icon.EQUALIZER, this, true);
@@ -61,7 +63,7 @@ public class BloodParticleMod extends Mod {
 
         if (soundSetting.isEnabled() && target != null) {
             client.getSoundManager()
-                    .play(new SimpleSoundInstance(SoundEvents.STONE_BREAK.location(), SoundSource.BLOCKS, 4.0F,
+                    .play(new SimpleSoundInstance(STONE_BREAK_SOUND, SoundSource.BLOCKS, 4.0F,
                             1.2F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR,
                             target.getX(), target.getY(), target.getZ(), false));
         }

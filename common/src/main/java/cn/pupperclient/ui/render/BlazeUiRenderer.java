@@ -17,17 +17,19 @@
 
 package cn.pupperclient.ui.render;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.api.textures.*;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import io.github.humbleui.types.Rect;
 import java.nio.*;
 import java.util.*;
 import java.util.function.Consumer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.resources.Identifier;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryUtil;
@@ -46,7 +48,14 @@ public final class BlazeUiRenderer implements AutoCloseable {
                     .withUniform("Scene", UniformType.COMBINED_IMAGE_SAMPLER).build())
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
             .withDepthStencilState(Optional.empty()).withCull(false).build();
-    private static final Map<GpuFormat, RenderPipeline> COMPOSITE = new HashMap<>();
+    private static final RenderPipeline COMPOSITE = RenderPipeline.builder()
+            .withLocation(id("pipeline/ui_composite"))
+            .withVertexShader(id("skia_ui")).withFragmentShader(id("skia_ui"))
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withBindGroupLayout(BindGroupLayout.builder().withUniform("UiTexture", UniformType.COMBINED_IMAGE_SAMPLER).build())
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
+            .withDepthStencilState(Optional.empty()).withCull(false).build();
+    private static final Map<GpuFormat, RenderPassLayout> COMPOSITE_LAYOUTS = new HashMap<>();
     private final UiAssets assets = new UiAssets();
     private final List<UiTexture> layerPool = new ArrayList<>();
     private final Set<UiTexture> usedLayers = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -146,8 +155,9 @@ public final class BlazeUiRenderer implements AutoCloseable {
                 uniformBlock.slice((long) i * uniformStride, uniformSize)));
             vertexOffset += draw.size;
         }
-        try (var pass = encoder.createRenderPass(() -> "Jasmine Client UI geometry", target.view, Optional.of(color(clearColor)))) {
-            pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
+        try (var pass = encoder.createRenderPass(() -> "Jasmine Client UI geometry", RenderPassLayouts.COLOR_ONLY,
+                target.view, Optional.of(color(clearColor)))) {
+            pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE, pass.activeSubpass()));
             var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
             pass.setUniform("Scene", sceneReady ? scene.view : white.view, sampler);
             // Consecutive commands usually share the white or one atlas texture; rebinding
@@ -204,15 +214,13 @@ public final class BlazeUiRenderer implements AutoCloseable {
         var layer = new UiTexture("Jasmine Client UI opacity group", w, h, GpuFormat.RGBA8_UNORM); layerPool.add(layer); usedLayers.add(layer); return layer;
     }
     private static void composite(GpuTextureView destination, GpuTextureView ui) {
-        var pipeline = COMPOSITE.computeIfAbsent(destination.texture().getFormat(), format -> RenderPipeline.builder()
-                .withLocation(id("pipeline/ui_composite_" + format.name().toLowerCase(Locale.ROOT)))
-                .withVertexShader(id("skia_ui")).withFragmentShader(id("skia_ui"))
-                .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-                .withBindGroupLayout(BindGroupLayout.builder().withUniform("UiTexture", UniformType.COMBINED_IMAGE_SAMPLER).build())
-                .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA), format, ColorTargetState.WRITE_ALL))
-                .withDepthStencilState(Optional.empty()).withCull(false).build());
-        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Jasmine Client UI composite", destination, Optional.empty())) {
-            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+        // The attachment format belongs to the pass layout, not the blend state.
+        var layout = COMPOSITE_LAYOUTS.computeIfAbsent(destination.texture().getFormat(), format ->
+                format == GpuFormat.RGBA8_UNORM ? RenderPassLayouts.COLOR_ONLY
+                        : RenderPassLayout.simple("Jasmine Client UI composite", format, 1));
+        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                () -> "Jasmine Client UI composite", layout, destination, Optional.empty())) {
+            pass.setPipeline(RenderSystem.getCompiledPipeline(COMPOSITE, pass.activeSubpass()));
             pass.setUniform("UiTexture", ui, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
             pass.draw(3, 1, 0, 0);
         }

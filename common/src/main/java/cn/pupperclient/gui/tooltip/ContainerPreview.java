@@ -64,14 +64,15 @@ public final class ContainerPreview {
     private enum Kind { SHULKER, ENDER_CHEST }
 
     private final NonNullList<ItemStack> contents = NonNullList.withSize(COLUMNS * ROWS, ItemStack.EMPTY);
+    private Screen owner;
     private ItemStack source = ItemStack.EMPTY;
     private Kind sourceKind;
     private int sourceRevision = -1;
     private int x, y, mouseX, mouseY, screenWidth, screenHeight, hoveredIndex = -1;
     private boolean locked, hasContents;
 
-    public boolean extract(GuiGraphicsExtractor graphics, ItemStack hovered, int mouseX, int mouseY,
-                           int screenWidth, int screenHeight, boolean controlDown) {
+    public void update(Screen owner, ItemStack hovered, int mouseX, int mouseY, int screenWidth, int screenHeight,
+                       boolean controlDown) {
         syncConnection();
         if (!controlDown) locked = false;
         Kind hoveredKind = kindOf(hovered);
@@ -83,34 +84,35 @@ public final class ContainerPreview {
             locked = controlDown;
         } else if (!locked) {
             clear();
-            return false;
+            return;
         }
+        this.owner = owner;
         this.mouseX = mouseX;
         this.mouseY = mouseY;
         this.screenWidth = screenWidth;
         this.screenHeight = screenHeight;
         hoveredIndex = controlDown && hasContents ? slotAt(mouseX, mouseY) : -1;
         active = this;
+    }
 
-        if (hasContents) {
-            HUDColors colors = design().colors();
-            Color hoveredSlot = ColorUtils.applyAlpha(
-                ColorUtils.blend(colors.accentContainer(), colors.raised(), 0.24),
-                colors.raised().getAlpha());
-            graphics.nextStratum();
-            for (int index = 0; index < contents.size(); index++) {
-                int cellX = x + GRID_X + index % COLUMNS * SLOT_SIZE;
-                int cellY = y + GRID_Y + index / COLUMNS * SLOT_SIZE;
-                graphics.fill(cellX, cellY, cellX + SLOT_SIZE, cellY + SLOT_SIZE,
-                    (index == hoveredIndex ? hoveredSlot : colors.raised()).getRGB());
-                ItemStack stack = contents.get(index);
-                if (!stack.isEmpty()) {
-                    graphics.item(stack, cellX + 1, cellY + 1);
-                    graphics.itemDecorations(Minecraft.getInstance().font, stack, cellX + 1, cellY + 1);
-                }
+    public void extractItems(GuiGraphicsExtractor graphics) {
+        if (active != this || !hasContents) return;
+        HUDColors colors = design().colors();
+        Color hoveredSlot = ColorUtils.applyAlpha(
+            ColorUtils.blend(colors.accentContainer(), colors.raised(), 0.24),
+            colors.raised().getAlpha());
+        graphics.nextStratum();
+        for (int index = 0; index < contents.size(); index++) {
+            int cellX = x + GRID_X + index % COLUMNS * SLOT_SIZE;
+            int cellY = y + GRID_Y + index / COLUMNS * SLOT_SIZE;
+            graphics.fill(cellX, cellY, cellX + SLOT_SIZE, cellY + SLOT_SIZE,
+                (index == hoveredIndex ? hoveredSlot : colors.raised()).getRGB());
+            ItemStack stack = contents.get(index);
+            if (!stack.isEmpty()) {
+                graphics.item(stack, cellX + 1, cellY + 1);
+                graphics.itemDecorations(Minecraft.getInstance().font, stack, cellX + 1, cellY + 1);
             }
         }
-        return true;
     }
 
     /** The server only sends ender chest slots while its menu is open. Keep the last observed view. */
@@ -129,10 +131,12 @@ public final class ContainerPreview {
     }
 
     public static void renderActive(Screen screen) {
-        if (active != null && screen != null) active.renderSkia();
+        if (active != null && active.owner == screen) active.renderSkia();
     }
 
-    public static boolean hasActive() { return active != null; }
+    public static boolean hasActive() {
+        return active != null && active.owner == Minecraft.getInstance().gui.screen();
+    }
 
     private void renderSkia() {
         HUDDesign design = design();
@@ -203,6 +207,7 @@ public final class ContainerPreview {
 
     public void clear() {
         if (active == this) active = null;
+        owner = null;
         source = ItemStack.EMPTY;
         sourceKind = null;
         sourceRevision = -1;

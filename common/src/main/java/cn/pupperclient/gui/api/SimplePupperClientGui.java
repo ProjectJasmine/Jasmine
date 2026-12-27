@@ -23,7 +23,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
@@ -56,14 +55,9 @@ public abstract class SimplePupperClientGui extends Screen {
     public abstract void draw(double mouseX, double mouseY);
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
-    }
-
-    @Override
-    public void extractBackground(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor context) {
         // Material panels own their local glass. Do not post-process the whole world.
-        if (client.level == null) extractPanorama(context, delta);
+        if (client.level == null) extractPanorama(context);
         client.gui.hud.extractDeferredSubtitles();
     }
 
@@ -101,11 +95,6 @@ public abstract class SimplePupperClientGui extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        return onKeyPressed(event.key(), event.shortcutKey(), event.modifiers());
-    }
-
-    @Override
     public boolean charTyped(CharacterEvent input) {
         return onCharTyped(input.codepoint());
     }
@@ -115,7 +104,6 @@ public abstract class SimplePupperClientGui extends Screen {
     public boolean onMousePressed(double mouseX, double mouseY, int button, boolean doubled) { return false; }
     public boolean onMouseReleased(double mouseX, double mouseY, int button) { return false; }
     public boolean onMouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) { return false; }
-    public boolean onKeyPressed(int key, int shortcutKey, int modifiers) { return super.keyPressed(new KeyEvent(key, shortcutKey, modifiers)); }
     public boolean onCharTyped(int chr) { return super.charTyped(new CharacterEvent(chr)); }
 
     public final boolean isTextInputFocused(TextInputHelper input) {

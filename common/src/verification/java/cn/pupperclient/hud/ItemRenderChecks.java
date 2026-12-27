@@ -208,9 +208,13 @@ public final class ItemRenderChecks {
 
         ClassInfo entity = read(ENTITY_RENDERER);
         String shadowDescriptor = "(L" + STATE + ";Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/level/Level;)V";
-        entity.method("extractShadow", shadowDescriptor, ACC_PRIVATE);
+        entity.method("extractShadow", shadowDescriptor, ACC_PUBLIC | ACC_FINAL)
+                .requireCall("java/util/List", "clear", "()V");
         String finalizeDescriptor = "(L" + ENTITY + ";L" + STATE + ";)V";
         entity.method("finalizeRenderState", finalizeDescriptor, ACC_PROTECTED)
+                .requireCall(ENTITY_RENDERER, "extractShadow", shadowDescriptor);
+        read(RENDERER + "entity/EntityRenderDispatcher")
+                .method("extractShadow", "(L" + STATE + ";Lnet/minecraft/world/level/Level;)V", ACC_PUBLIC)
                 .requireCall(ENTITY_RENDERER, "extractShadow", shadowDescriptor);
         MethodInfo create = entity.method("createRenderState", "(L" + ENTITY + ";F)L" + STATE + ";", ACC_PUBLIC | ACC_FINAL);
         int allocate = create.requireCall(ENTITY_RENDERER, "createRenderState", "()L" + STATE + ";");
@@ -290,7 +294,7 @@ public final class ItemRenderChecks {
         String instance = "com/mojang/blaze3d/vertex/QuadInstance";
         String quad = "net/minecraft/client/resources/model/geometry/BakedQuad";
         String pose = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;";
-        String vertexFormat = "Lcom/mojang/renderpearl/api/vertex/VertexFormat;";
+        String vertexFormat = "Lcom/mojang/blaze3d/vertex/VertexFormat;";
         String getter = "(L" + type + ";)L" + vertex + ";";
         String descriptor = "(L" + feature + "$Submit;)V";
         ClassInfo renderer = read(feature);
@@ -324,7 +328,8 @@ public final class ItemRenderChecks {
         MethodInfo sodium = read("net/caffeinemc/mods/sodium/client/render/immediate/model/BakedModelEncoder")
                 .method("writeQuadVertices", "(Lnet/caffeinemc/mods/sodium/api/vertex/buffer/VertexBufferWriter;"
                         + "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/caffeinemc/mods/sodium/client/model/quad/BakedQuadView;"
-                        + "L" + instance + ";)V", ACC_PUBLIC | ACC_STATIC);
+                         + "L" + instance + ";)V", ACC_PUBLIC | ACC_STATIC);
+        sodium.requireCall(instance, "getColor", "()I");
         sodium.requireCall("net/caffeinemc/mods/sodium/api/math/MatrixHelper", "transformNormal", "(Lorg/joml/Matrix3f;ZI)I");
         sodium.requireCall("net/caffeinemc/mods/sodium/api/vertex/buffer/VertexBufferWriter", "sodium$push",
                 "(Lorg/lwjgl/system/MemoryStack;JI" + vertexFormat + ")V");

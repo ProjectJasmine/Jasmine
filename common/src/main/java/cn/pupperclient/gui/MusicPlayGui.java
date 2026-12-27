@@ -26,6 +26,7 @@ import cn.pupperclient.ui.component.Component;
 import cn.pupperclient.ui.theme.MaterialTheme;
 import cn.pupperclient.utils.system.PlatformKeys;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.input.KeyEvent;
 
 /** Shared desktop player with focused browsing and cover-driven full-window lyrics. */
 public class MusicPlayGui extends SimplePupperClientGui {
@@ -216,7 +217,8 @@ public class MusicPlayGui extends SimplePupperClientGui {
         else if (!fullscreen && !menu.isOpen()) active().charTyped(chr);
         return true;
     }
-    @Override public boolean onKeyPressed(int key, int shortcutKey, int modifiers) {
+    @Override public boolean keyPressed(KeyEvent event) {
+        int key = event.key(), shortcutKey = event.shortcutKey(), modifiers = event.modifiers();
         if (account.isOpen()) { account.keyPressed(key, shortcutKey, modifiers); return true; }
         if (!fullscreen && library.dialogOpen()) { library.keyPressed(key, shortcutKey, modifiers); return true; }
         if (menu.keyPressed(key)) return true;
@@ -225,7 +227,7 @@ public class MusicPlayGui extends SimplePupperClientGui {
             if (panel != MusicPlayerLayout.Panel.NONE) { panel = MusicPlayerLayout.Panel.NONE; layout(viewport()); return true; }
             if (page != Page.LIBRARY) { navigate(MusicLibraryView.Tab.SEARCH); return true; }
             if (library.back()) return true;
-            return super.onKeyPressed(key, shortcutKey, modifiers);
+            return super.keyPressed(event);
         }
         if (shortcutKey == InputConstants.KEYCODE_F && (modifiers & PlatformKeys.command()) != 0) {
             if (fullscreen) setFullscreen(false); navigate(MusicLibraryView.Tab.SEARCH);

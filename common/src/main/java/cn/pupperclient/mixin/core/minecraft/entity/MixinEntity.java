@@ -20,7 +20,6 @@ package cn.pupperclient.mixin.core.minecraft.entity;
 import cn.pupperclient.utils.misc.SoundEventHelper;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -55,7 +54,7 @@ public abstract class MixinEntity implements IMixinCameraEntity {
         float prevYaw = getYRot();
         float pitch = prevPitch + (float) (cursorDeltaY * .15);
         float yaw = prevYaw + (float) (cursorDeltaX * .15);
-        pitch = Mth.clamp(pitch, -90.0F, 90.0F);
+        pitch = Math.clamp(pitch, -90.0F, 90.0F);
 
         EventBus.getInstance().post(new PlayerDirectionChangeEvent(prevPitch, prevYaw, pitch, yaw));
     }
@@ -67,7 +66,7 @@ public abstract class MixinEntity implements IMixinCameraEntity {
                 double pitchDelta = (yDelta * 0.15);
                 double yawDelta = (xDelta * 0.15);
 
-                this.cameraPitch = Mth.clamp(this.cameraPitch + (float) pitchDelta, -90.0f, 90.0f);
+                this.cameraPitch = Math.clamp(this.cameraPitch + (float) pitchDelta, -90.0f, 90.0f);
                 this.cameraYaw += (float) yawDelta;
 
                 ci.cancel();

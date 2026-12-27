@@ -32,7 +32,8 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 
@@ -44,7 +45,7 @@ public class SkinManager implements Closeable {
     private static SkinManager instance;
 
     private final Map<String, Identifier> loadedSkins = Collections.synchronizedMap(new HashMap<>());
-    private final Map<Identifier, DynamicTexture> loadedSkinTextures = Collections.synchronizedMap(new HashMap<>());
+    private final Map<Identifier, TextureResources> loadedSkinTextures = Collections.synchronizedMap(new HashMap<>());
 
     private String selectedSkinId = null;
 
@@ -95,19 +96,20 @@ public class SkinManager implements Closeable {
     }
 
     private void registerSkin(String id, NativeImage image) {
-        DynamicTexture texture;
-        try {
-            texture = new DynamicTexture(() -> "Jasmine Client skin texture", image);
+        TextureResources texture;
+        try (image) {
+            texture = TextureResources.from2dImage(() -> "Jasmine Client skin texture", image);
         } catch (RuntimeException e) {
-            image.close();
             PupperLogger.error("SkinManager", "Failed to create skin texture", e);
             return;
         }
 
         Identifier identifier = Identifier.fromNamespaceAndPath("pupper", texturePath(id));
-        Minecraft.getInstance().getTextureManager().register(identifier, texture);
+        Minecraft.getInstance().getTextureManager().registerProvider(identifier, new ExternalTextureProvider(texture));
+        // ExternalTextureProvider borrows the resources; overlapping loads can replace an earlier upload.
+        TextureResources previous = loadedSkinTextures.put(identifier, texture);
+        if (previous != null) previous.close();
         loadedSkins.put(id, identifier);
-        loadedSkinTextures.put(identifier, texture);
     }
 
     public void unloadSkin(String id) {
@@ -119,11 +121,11 @@ public class SkinManager implements Closeable {
 
         Identifier skin = loadedSkins.remove(id);
         if (skin != null) {
-            DynamicTexture texture = loadedSkinTextures.remove(skin);
+            Minecraft.getInstance().getTextureManager().release(skin);
+            TextureResources texture = loadedSkinTextures.remove(skin);
             if (texture != null) {
                 texture.close();
             }
-            Minecraft.getInstance().getTextureManager().release(skin);
         }
     }
 

@@ -97,10 +97,10 @@ public final class SodiumItemVertexBatch {
 
         public void write(long address, BakedQuadView quad, QuadInstance instance) {
             var matrix = pose.pose();
+            int tint = instance.getColor();
             for (int vertex = 0; vertex < 4; vertex++) {
                 float x = quad.sodium$getX(vertex), y = quad.sodium$getY(vertex), z = quad.sodium$getZ(vertex);
-                int color = instance.getColor(vertex);
-                if (MULTIPLY_COLORS) color = ColorMixer.mulComponentWise(color, quad.sodium$getColor(vertex));
+                int color = MULTIPLY_COLORS ? ColorMixer.mulComponentWise(tint, quad.sodium$getColor(vertex)) : tint;
                 EntityVertex.write(address + (long) vertex * EntityVertex.STRIDE,
                         MatrixHelper.transformPositionX(matrix, x, y, z),
                         MatrixHelper.transformPositionY(matrix, x, y, z),

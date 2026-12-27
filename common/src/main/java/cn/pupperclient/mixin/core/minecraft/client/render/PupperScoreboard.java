@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Hud.class)
 public class PupperScoreboard {
-    @Inject(method = "extractScoreboardSidebar*", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true, require = 1)
     private void renderCustomScoreboard(CallbackInfo ci) {
         if (Scoreboard.getInstance().isEnabled()) {
             ci.cancel();

@@ -38,7 +38,7 @@ public final class SdlInputChecks {
         require(LegacyInput.mouse(2) == InputConstants.MOUSE_BUTTON_MIDDLE, "GLFW middle click migrated to SDL right click");
         require(LegacyInput.mouse(7) == InputConstants.MOUSE_BUTTON_8, "An extra mouse button was lost");
 
-        var event = new KeyEvent(InputConstants.KEY_Q, InputConstants.KEYCODE_A, PlatformKeys.command());
+        var event = new KeyEvent(InputConstants.KEY_Q, InputConstants.KEYCODE_A, PlatformKeys.command(), false);
         require(InputConstants.getKey(event).getValue() == InputConstants.KEY_Q, "Bindings must use physical keys");
         require(event.shortcutKey() == InputConstants.KEYCODE_A, "Shortcuts must use the layout's logical key");
         for (var key : new InputConstants.Key[] { InputConstants.getKey(event), InputConstants.UNKNOWN,

@@ -18,27 +18,25 @@
 package cn.pupperclient.hud;
 
 import com.mojang.blaze3d.pipeline.PipelineCache;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.BackendCreationException;
 import com.mojang.renderpearl.api.device.GpuDebugOptions;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.textures.*;
 import com.mojang.renderpearl.backend.opengl.GlBackend;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
 import java.io.InputStream;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL;
-import org.lwjgl.system.MemoryUtil;
 import net.minecraft.resources.Identifier;
 import static org.lwjgl.sdl.SDLError.SDL_GetError;
 import static org.lwjgl.sdl.SDLInit.*;
 import static org.lwjgl.opengl.GL33C.*;
 
-/** Native calls are confined to test-device setup, pixel readback and timer queries. */
+/** Native calls are confined to test-device setup, synchronization and timer queries. */
 final class UiGpuFixture implements AutoCloseable {
     private final GlBackend backend = new GlBackend();
     UiGpuFixture() {
@@ -47,9 +45,10 @@ final class UiGpuFixture implements AutoCloseable {
             RenderSystem.initRenderThread();
             backend.loadLibrary();
             // RenderPearl owns the hidden utility window and its OpenGL context.
-            var device = backend.createDevice(new GpuDebugOptions(0, false, false, false));
+            var device = backend.createDevice("Jasmine Client GPU verification", 0,
+                    new GpuDebugOptions(0, false, false, false, false, false));
             RenderSystem.initRenderer(device);
-            RenderSystem.setFallbackPipelineCache(new PipelineCache(device, new ShaderSource() {
+            RenderSystem.setFallbackPipelineCache(new PipelineCache(RenderSystem.getPipelineBuilder(), new ShaderSource() {
                 @Override public String getShader(Identifier id, ShaderType type) { return shader(id, type); }
                 @Override public CachedIncludeSource getInclude(Identifier id) {
                     throw new IllegalStateException("Unexpected shader include " + id);
@@ -64,6 +63,18 @@ final class UiGpuFixture implements AutoCloseable {
         System.out.println("Blaze3D GPU: " + glGetString(GL_RENDERER) + ", " + glGetString(GL_VERSION));
     }
     private static String shader(Identifier id, ShaderType type) {
+        if (id.getPath().equals("test_globals") && type == ShaderType.FRAGMENT) return """
+                #version 330
+                #extension GL_ARB_separate_shader_objects : require
+                """ + readShader("/assets/minecraft/shaders/include/globals.glsl") + """
+                layout(location = 0) out vec4 fragColor;
+                void main() {
+                    int column = int(gl_FragCoord.x);
+                    if (column == 0) fragColor = vec4(vec3(CameraBlockPos), GlintAlpha);
+                    else if (column == 1) fragColor = vec4(CameraOffset, GameTime);
+                    else fragColor = vec4(ScreenSize, float(MenuBlurRadius), float(UseRgss));
+                }
+                """;
         if (id.getPath().equals("test_lightmap") && type == ShaderType.FRAGMENT) return """
                 #version 330
                 #extension GL_ARB_separate_shader_objects : require
@@ -74,6 +85,9 @@ final class UiGpuFixture implements AutoCloseable {
                 void main() { fragColor = texture(Base, texCoord) * texture(Lightmap, texCoord); }
                 """;
         String path = "/assets/" + id.getNamespace() + "/shaders/" + id.getPath() + (type == ShaderType.VERTEX ? ".vsh" : ".fsh");
+        return readShader(path);
+    }
+    private static String readShader(String path) {
         try (InputStream source = UiGpuFixture.class.getResourceAsStream(path)) {
             if (source == null) throw new IllegalStateException("Missing shader " + path);
             return new String(source.readAllBytes(), StandardCharsets.UTF_8);
@@ -91,41 +105,34 @@ final class UiGpuFixture implements AutoCloseable {
         }
     }
     static final class Target implements AutoCloseable {
-        final int width, height, framebuffer;
+        final int width, height;
         final GpuTexture texture;
         final GpuTextureView view;
         Target(int width, int height) {
+            this(width, height, GpuFormat.RGBA8_UNORM);
+        }
+        Target(int width, int height, GpuFormat format) {
             this.width = width; this.height = height;
             texture = RenderSystem.getDevice().createTexture("UI verification scene",
                     GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC,
-                    GpuFormat.RGBA8_UNORM, width, height, 1, 1);
+                    format, width, height, 1, 1);
             view = RenderSystem.getDevice().createTextureView(texture);
-            framebuffer = glGenFramebuffers();
-            int previous = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
-            glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ((GlTexture) texture).glId(), 0);
-            if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw new AssertionError("Incomplete fixture framebuffer");
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, previous);
         }
         void clear(float r, float g, float b, float a) {
             RenderSystem.getDevice().createCommandEncoder().clearColorTexture(texture, new Vector4f(r, g, b, a));
         }
         byte[] read() {
-            finish();
-            int previous = glGetInteger(GL_READ_FRAMEBUFFER_BINDING), pack = glGetInteger(GL_PIXEL_PACK_BUFFER_BINDING);
-            int alignment = glGetInteger(GL_PACK_ALIGNMENT), row = glGetInteger(GL_PACK_ROW_LENGTH);
-            int skipX = glGetInteger(GL_PACK_SKIP_PIXELS), skipY = glGetInteger(GL_PACK_SKIP_ROWS);
-            ByteBuffer data = MemoryUtil.memAlloc(width * height * 4);
-            try {
-                glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer); glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-                glPixelStorei(GL_PACK_ALIGNMENT, 1); glPixelStorei(GL_PACK_ROW_LENGTH, 0); glPixelStorei(GL_PACK_SKIP_PIXELS, 0); glPixelStorei(GL_PACK_SKIP_ROWS, 0);
-                glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, data);
-                byte[] bytes = new byte[data.remaining()]; data.get(bytes); return bytes;
-            } finally {
-                glBindFramebuffer(GL_READ_FRAMEBUFFER, previous); glBindBuffer(GL_PIXEL_PACK_BUFFER, pack);
-                glPixelStorei(GL_PACK_ALIGNMENT, alignment); glPixelStorei(GL_PACK_ROW_LENGTH, row); glPixelStorei(GL_PACK_SKIP_PIXELS, skipX); glPixelStorei(GL_PACK_SKIP_ROWS, skipY);
-                MemoryUtil.memFree(data);
+            var device = RenderSystem.getDevice();
+            byte[] bytes = new byte[width * height * texture.getFormat().blockSize()];
+            try (var staging = device.createBuffer(() -> "UI verification readback",
+                    GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ, bytes.length)) {
+                device.createCommandEncoder().copyTextureToBuffer(texture, staging, 0, 0);
+                finish();
+                try (var mapped = staging.map(true, false)) {
+                    mapped.data().get(bytes);
+                }
             }
+            return bytes;
         }
         int channel(byte[] bytes, int x, int y, int channel) { return bytes[(y * width + x) * 4 + channel] & 255; }
         void pixel(int x, int y, int r, int g, int b, int a, String message) {
@@ -133,6 +140,6 @@ final class UiGpuFixture implements AutoCloseable {
             for (int c = 0; c < 4; c++) if (Math.abs(channel(data, x, y, c) - expected[c]) > 2)
                 throw new AssertionError(message + ": channel " + c + ", expected " + expected[c] + ", got " + channel(data, x, y, c));
         }
-        @Override public void close() { glDeleteFramebuffers(framebuffer); view.close(); texture.close(); }
+        @Override public void close() { view.close(); texture.close(); }
     }
 }

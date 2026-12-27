@@ -21,13 +21,14 @@ import cn.pupperclient.gui.tooltip.ContainerPreview;
 import cn.pupperclient.utils.system.OS;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -38,20 +39,37 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractContainerScreen.class)
 public abstract class MixinContainerPreview extends Screen {
-    @Shadow @Nullable protected Slot hoveredSlot;
+    @Shadow @Nullable protected abstract SlotWidget getHoveredSlot();
     @Unique private final ContainerPreview pupper$containerPreview = new ContainerPreview();
+    @Unique private boolean pupper$slotsExtracted;
 
     protected MixinContainerPreview(Component title) {
         super(title);
     }
 
-    @Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true)
-    private void pupper$drawContainerPreview(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
-                                            CallbackInfo ci) {
-        ItemStack hovered = hoveredSlot != null && hoveredSlot.hasItem()
-            ? hoveredSlot.getItem() : ItemStack.EMPTY;
-        if (pupper$containerPreview.extract(graphics, hovered, mouseX, mouseY, width, height,
-            pupper$controlDown())) ci.cancel();
+    @Inject(method = "extractSlots", at = @At("HEAD"))
+    private void pupper$prepareContainerPreview(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if (minecraft.gui.screen() != this) return;
+        pupper$slotsExtracted = true;
+        SlotWidget hoveredSlot = graphics.mouseX() >= 0 && graphics.mouseY() >= 0 ? getHoveredSlot() : null;
+        Slot slot = hoveredSlot != null ? hoveredSlot.slot() : null;
+        ItemStack hovered = slot != null && slot.isActive() ? slot.getItem() : ItemStack.EMPTY;
+        pupper$updatePreview(graphics, hovered);
+    }
+
+    @Inject(method = "extractCarriedItem", at = @At("TAIL"))
+    private void pupper$drawContainerPreview(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if (minecraft.gui.screen() != this) return;
+        // The narrow recipe book still extracts the carried item while skipping its slots.
+        if (!pupper$slotsExtracted) pupper$updatePreview(graphics, ItemStack.EMPTY);
+        pupper$slotsExtracted = false;
+        pupper$containerPreview.extractItems(graphics);
+    }
+
+    @Unique
+    private void pupper$updatePreview(GuiGraphicsExtractor graphics, ItemStack hovered) {
+        pupper$containerPreview.update(this, hovered, graphics.mouseX(), graphics.mouseY(), width, height,
+            pupper$controlDown());
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
@@ -64,6 +82,7 @@ public abstract class MixinContainerPreview extends Screen {
     @Inject(method = "removed", at = @At("HEAD"))
     private void pupper$clearContainerPreview(CallbackInfo ci) {
         ContainerPreview.captureEnderChest(this);
+        pupper$slotsExtracted = false;
         pupper$containerPreview.clear();
     }
 

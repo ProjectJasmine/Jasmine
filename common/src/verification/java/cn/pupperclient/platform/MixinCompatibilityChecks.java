@@ -44,7 +44,9 @@ public final class MixinCompatibilityChecks {
     private static final String MIXIN_API = "org/spongepowered/asm/mixin/injection/Redirect.class";
     private static final String FACTORY = "com/llamalad7/mixinextras/wrapper/factory/FactoryRedirectWrapperMixinTransformer.class";
     private static final String HUD = "net/minecraft/client/gui/Hud";
-    private static final String HUD_EXTRACT = "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V";
+    private static final String HUD_GRAPHICS = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;";
+    private static final String HUD_EXTRACT = "(" + HUD_GRAPHICS + ")V";
+    private static final String CALLBACK = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
 
     private MixinCompatibilityChecks() { }
 
@@ -93,38 +95,47 @@ public final class MixinCompatibilityChecks {
             }
         }
         System.out.println("Common Mixin compatibility passed: " + redirects
-            + " production redirects, scalar at/slice, shared HUD anchor and item-name hooks accepted by Fabric and NeoForge runtimes.");
+            + " production redirects, scalar at/slice, shared HUD extraction hooks accepted by Fabric and NeoForge runtimes.");
     }
 
     private static void checkSharedHudMixin(List<byte[]> classes) {
-        String mixin = "cn/pupperclient/mixin/core/minecraft/client/render/MixinInGameHud";
+        String render = "cn/pupperclient/mixin/core/minecraft/client/render/";
+        Map<String, Map<String, Boolean>> hooksByMixin = Map.of(
+            render + "MixinInGameHud", Map.of("extractEffects", false, "extractSelectedItemName", true),
+            render + "PupperInGameHud", Map.of("extractItemHotbar", true),
+            render + "PupperScoreboard", Map.of("extractScoreboardSidebar", true));
+        Set<String> checkedMixins = new LinkedHashSet<>();
         for (byte[] bytes : classes) {
             ClassNode node = new ClassNode();
             new ClassReader(bytes).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            if (!node.name.equals(mixin)) continue;
-            boolean effects = false, itemName = false;
+            var hooks = hooksByMixin.get(node.name);
+            if (hooks == null) continue;
+            Set<String> checkedHooks = new LinkedHashSet<>();
             for (var method : node.methods) {
                 if (method.visibleAnnotations == null) continue;
                 for (AnnotationNode annotation : method.visibleAnnotations) {
                     if (!annotation.desc.equals("Lorg/spongepowered/asm/mixin/injection/Inject;")) continue;
-                    var target = value(annotation, "method");
-                    if (target.equals(List.of("extractEffects"))) effects = true;
-                    else if (target.equals(List.of("extractSelectedItemName"))) {
-                        itemName = true;
-                        require(method.desc.equals("(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V"),
-                            "Item-name hook must support NeoForge's extra height-aware overload");
-                        require(Boolean.TRUE.equals(value(annotation, "cancellable")), "Item-name hook cannot replace the vanilla hint");
-                    } else throw new AssertionError("HUD mixin uses an unsupported dispatcher: " + target);
+                    Object target = value(annotation, "method");
+                    if (!(target instanceof List<?> names) || names.size() != 1 || !(names.getFirst() instanceof String hook)
+                        || !hooks.containsKey(hook) || !checkedHooks.add(hook)) {
+                        throw new AssertionError("Unexpected or duplicate HUD hook: " + target);
+                    }
+                    // In particular, the item-name hook must support NeoForge's height-aware overload.
+                    String arguments = hook.equals("extractEffects") ? HUD_GRAPHICS : "";
+                    require(method.desc.equals("(" + arguments + CALLBACK + ")V"), "Invalid HUD callback for " + hook);
+                    require(hooks.get(hook) == Boolean.TRUE.equals(value(annotation, "cancellable")), "Wrong cancellation for " + hook);
                     Object points = value(annotation, "at");
-                    require(points instanceof List<?> && ((List<?>) points).size() == 1, "Unexpected HUD injection points");
-                    require("HEAD".equals(value((AnnotationNode) ((List<?>) points).getFirst(), "value")), "HUD event changed its extraction order");
-                    require(Integer.valueOf(1).equals(value(annotation, "require")), "HUD hook may silently stop working");
+                    if (!(points instanceof List<?> at) || at.size() != 1 || !(at.getFirst() instanceof AnnotationNode point)) {
+                        throw new AssertionError("Unexpected HUD injection points for " + hook);
+                    }
+                    require("HEAD".equals(value(point, "value")), "HUD hook changed its extraction order: " + hook);
+                    require(Integer.valueOf(1).equals(value(annotation, "require")), "HUD hook may silently stop working: " + hook);
                 }
             }
-            require(effects && itemName, "Shared HUD event or item-name hook was not checked");
-            return;
+            require(checkedHooks.equals(hooks.keySet()), "Incomplete HUD hook verification for " + node.name);
+            checkedMixins.add(node.name);
         }
-        throw new AssertionError("Shared HUD mixin injection was not checked");
+        require(checkedMixins.equals(hooksByMixin.keySet()), "Not all shared HUD mixins were checked");
     }
 
     private static void checkHudAnchor(List<Path> runtime, String platform) throws Exception {
@@ -134,15 +145,19 @@ public final class MixinCompatibilityChecks {
         try (JarFile jar = new JarFile(minecraft.toFile()); var stream = jar.getInputStream(jar.getJarEntry(HUD + ".class"))) {
             new ClassReader(stream).accept(hud, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         }
-        require(hud.methods.stream().anyMatch(m -> m.name.equals("extractEffects") && m.desc.equals(HUD_EXTRACT)),
-            platform + " removed the shared HUD hook");
+        for (String hook : List.of("extractEffects", "extractItemHotbar", "extractScoreboardSidebar")) {
+            require(hud.methods.stream().anyMatch(m -> m.name.equals(hook) && m.desc.equals(HUD_EXTRACT)),
+                platform + " removed or changed its HUD hook: " + hook);
+        }
         var itemNames = hud.methods.stream().filter(m -> m.name.equals("extractSelectedItemName")).toList();
-        String graphics = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;";
-        require(!itemNames.isEmpty() && itemNames.stream().allMatch(m -> m.desc.equals("(" + graphics + ")V")
-                || m.desc.equals("(" + graphics + "I)V")), platform + " changed its item-name extraction overloads");
+        require(!itemNames.isEmpty() && itemNames.stream().allMatch(m -> m.desc.equals(HUD_EXTRACT)
+                || m.desc.equals("(" + HUD_GRAPHICS + "I)V")), platform + " changed its item-name extraction overloads");
+        boolean fabric = platform.equals("fabric");
+        String dispatcher = fabric ? "extractRenderState" : "registerVanillaLayers";
+        String dispatcherDescriptor = fabric ? HUD_EXTRACT : "()V";
         List<String> order = new ArrayList<>();
-        String dispatcher = platform.equals("fabric") ? "extractRenderState" : "registerVanillaLayers";
-        var method = hud.methods.stream().filter(m -> m.name.equals(dispatcher)).findFirst().orElseThrow();
+        var method = hud.methods.stream().filter(m -> m.name.equals(dispatcher) && m.desc.equals(dispatcherDescriptor))
+            .findFirst().orElseThrow(() -> new AssertionError("Missing " + platform + " HUD dispatcher: " + dispatcher));
         for (var instruction : method.instructions) {
             if (instruction instanceof MethodInsnNode call && call.owner.equals(HUD)) order.add(call.name);
             if (instruction instanceof InvokeDynamicInsnNode dynamic) {
@@ -151,9 +166,20 @@ public final class MixinCompatibilityChecks {
                 }
             }
         }
-        String decorations = platform.equals("fabric") ? "extractHotbarAndDecorations" : "maybeExtractSpectatorTooltip";
+        String decorations = fabric ? "extractHotbarAndDecorations" : "maybeExtractSpectatorTooltip";
         require(order.indexOf(decorations) >= 0 && order.indexOf("extractEffects") == order.indexOf(decorations) + 1,
             platform + " no longer extracts effects immediately after hotbar decorations");
+        require(order.indexOf("extractScoreboardSidebar") > order.indexOf("extractEffects"),
+            platform + " no longer extracts the scoreboard after effects");
+        String hotbar = fabric ? decorations : "extractHotbar";
+        var hotbarMethod = hud.methods.stream().filter(m -> m.name.equals(hotbar) && m.desc.equals(HUD_EXTRACT))
+            .findFirst().orElseThrow(() -> new AssertionError("Missing " + platform + " hotbar dispatcher: " + hotbar));
+        boolean callsItemHotbar = false;
+        for (var instruction : hotbarMethod.instructions) {
+            if (instruction instanceof MethodInsnNode call && call.owner.equals(HUD) && call.name.equals("extractItemHotbar")
+                && call.desc.equals(HUD_EXTRACT)) callsItemHotbar = true;
+        }
+        require(order.contains(hotbar) && callsItemHotbar, platform + " does not extract items from its hotbar dispatcher");
     }
 
     private static int checkScalarAnnotations(byte[] bytes, boolean fixture) {

@@ -137,7 +137,7 @@ public final class MiniMessageCompletionChecks {
             "screen", "Lnet/minecraft/client/gui/screens/Screen;",
             "input", "Lnet/minecraft/client/gui/components/EditBox;",
             "commandUsage", "Ljava/util/List;",
-            "currentParse", "Lcom/mojang/brigadier/ParseResults;",
+            "currentParse", "Lnet/minecraft/commands/SuggestionBox$Result;",
             "pendingSuggestions", "Ljava/util/concurrent/CompletableFuture;",
             "currentParseIsCommand", "Z", "currentParseIsMessage", "Z", "keepSuggestions", "Z"
         );

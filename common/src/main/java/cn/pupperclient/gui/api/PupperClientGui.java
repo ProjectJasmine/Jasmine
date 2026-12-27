@@ -22,7 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import cn.pupperclient.PupperClient;
-import com.mojang.blaze3d.platform.InputConstants;
 
 import cn.pupperclient.animation.Animation;
 import cn.pupperclient.animation.cubicbezier.impl.EaseEmphasizedDecelerate;
@@ -41,6 +40,7 @@ import cn.pupperclient.ui.theme.MaterialTheme;
 import io.github.humbleui.types.Point;
 import io.github.humbleui.types.RRect;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 
 public abstract class PupperClientGui extends SimplePupperClientGui {
     private static final float MIN_SCREEN_SCALE = 0.975F;
@@ -278,19 +278,19 @@ public abstract class PupperClientGui extends SimplePupperClientGui {
     }
 
     @Override
-    public boolean onKeyPressed(int keyCode, int shortcutKey, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
 
-        if (keyCode == InputConstants.KEY_ESCAPE && closable) {
+        if (event.isEscape() && closable) {
             onClose();
             return true;
         }
 
         if (currentPage != null) {
-            currentPage.keyPressed(keyCode, shortcutKey, modifiers);
+            currentPage.keyPressed(event.key(), event.shortcutKey(), event.modifiers());
         }
 
         for (Component c : components) {
-            c.keyPressed(keyCode, shortcutKey, modifiers);
+            c.keyPressed(event.key(), event.shortcutKey(), event.modifiers());
         }
         return true;
     }

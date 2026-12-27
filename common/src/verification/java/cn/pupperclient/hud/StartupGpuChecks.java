@@ -18,19 +18,32 @@
 package cn.pupperclient.hud;
 
 import cn.pupperclient.utils.render.StartupRenderUniforms;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.backend.opengl.GlBuffer;
+import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Optional;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.system.MemoryStack;
 import static org.lwjgl.opengl.GL33C.*;
 
 /** Reads the production startup uniform back from a real hidden OpenGL device. */
 public final class StartupGpuChecks {
     private static int checks;
+    // Globals is uniform-only, so read its fields through the actual Minecraft shader declaration.
+    private static final RenderPassLayout PROBE_LAYOUT = RenderPassLayout.simple("Globals probe", GpuFormat.RGBA32_FLOAT, 1);
+    private static final RenderPipeline PROBE = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath("pupper", "test/globals"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("pupper", "skia_ui"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("pupper", "test_globals"))
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withBindGroupLayout(BindGroupLayout.builder().withUniform("Globals", UniformType.UNIFORM_BUFFER).build())
+            .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL))
+            .withDepthStencilState(Optional.empty()).withCull(false).build();
 
     public static void main(String[] args) {
         try (var fixture = new UiGpuFixture()) {
@@ -60,17 +73,19 @@ public final class StartupGpuChecks {
     }
 
     private static void verifyContents(GpuBuffer buffer, int width, int height, float glint, float time, int blur, int rgss) {
-        UiGpuFixture.finish();
-        try (var stack = MemoryStack.stackPush()) {
-            ByteBuffer contents = stack.malloc(GlobalSettingsUniform.UBO_SIZE).order(ByteOrder.nativeOrder());
-            glBindBuffer(GL_UNIFORM_BUFFER, ((GlBuffer) buffer).handle());
-            glGetBufferSubData(GL_UNIFORM_BUFFER, 0, contents);
-            glBindBuffer(GL_UNIFORM_BUFFER, 0);
-            require(contents.getInt(0) == 0 && contents.getInt(4) == 0 && contents.getInt(8) == 0, "Invalid initial camera block position");
+        try (var target = new UiGpuFixture.Target(3, 1, GpuFormat.RGBA32_FLOAT)) {
+            try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    () -> "Read startup Globals", PROBE_LAYOUT, target.view, Optional.empty())) {
+                pass.setPipeline(RenderSystem.getCompiledPipeline(PROBE, pass.activeSubpass()));
+                pass.setUniform("Globals", buffer);
+                pass.draw(3, 1, 0, 0);
+            }
+            ByteBuffer contents = ByteBuffer.wrap(target.read()).order(ByteOrder.nativeOrder());
+            require(contents.getFloat(0) == 0 && contents.getFloat(4) == 0 && contents.getFloat(8) == 0, "Invalid initial camera block position");
             require(contents.getFloat(16) == 0 && contents.getFloat(20) == 0 && contents.getFloat(24) == 0, "Invalid initial camera offset");
             require(contents.getFloat(32) == width && contents.getFloat(36) == height, "Invalid framebuffer size");
             require(contents.getFloat(12) == glint && contents.getFloat(28) == time, "Invalid glint or game time");
-            require(contents.getInt(40) == blur && contents.getInt(44) == rgss, "Invalid blur or texture filtering settings");
+            require(contents.getFloat(40) == blur && contents.getFloat(44) == rgss, "Invalid blur or texture filtering settings");
         }
     }
 

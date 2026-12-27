@@ -70,17 +70,26 @@ public final class StartupRenderingChecks {
         } finally { RenderSystem.setGlobalSettingsUniform(previous); }
 
         AtomicBoolean target = new AtomicBoolean(), bindsGlobals = new AtomicBoolean(), staticBindsGlobals = new AtomicBoolean();
-        try (InputStream source = resource("net/minecraft/client/renderer/texture/TextureAtlas.class")) {
+        AtomicBoolean cycleUploads = new AtomicBoolean(), initialUploads = new AtomicBoolean();
+        String atlas = "net/minecraft/client/renderer/texture/TextureAtlas";
+        try (InputStream source = resource(atlas + ".class")) {
             new ClassReader(source).accept(new ClassVisitor(ASM9) {
                 @Override public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
                     if (!desc.equals("()V")) return null;
                     boolean animated = name.equals("uploadAnimationFrames");
-                    if (!animated && !name.equals("uploadInitialContents")) return null;
+                    boolean initial = name.equals("uploadInitialContents");
+                    boolean cycle = name.equals("cycleAnimationFrames");
+                    if (!animated && !initial && !cycle) return null;
                     if (animated) target.set((access & ACC_STATIC) == 0);
                     return new MethodVisitor(ASM9) {
-                        @Override public void visitMethodInsn(int opcode, String owner, String name, String desc, boolean isInterface) {
-                            if (owner.equals("com/mojang/blaze3d/systems/RenderSystem") && name.equals("bindDefaultUniforms")) {
-                                (animated ? bindsGlobals : staticBindsGlobals).set(true);
+                        @Override public void visitMethodInsn(int opcode, String owner, String called, String descriptor, boolean isInterface) {
+                            if (owner.equals("com/mojang/blaze3d/systems/RenderSystem") && called.equals("bindDefaultUniforms")) {
+                                if (animated) bindsGlobals.set(true);
+                                if (initial) staticBindsGlobals.set(true);
+                            }
+                            if (owner.equals(atlas) && called.equals("uploadAnimationFrames") && descriptor.equals("()V")) {
+                                if (cycle) cycleUploads.set(true);
+                                if (initial) initialUploads.set(true);
                             }
                         }
                     };
@@ -90,6 +99,7 @@ public final class StartupRenderingChecks {
         require(target.get(), "Minecraft atlas animation hook changed");
         require(bindsGlobals.get(), "Atlas upload no longer binds the default Globals uniform");
         require(staticBindsGlobals.get(), "Static atlas upload contract changed");
+        require(cycleUploads.get() && initialUploads.get(), "Atlas cycling or initial upload bypasses the startup guard");
         checkConstructorHook();
         try (var reader = new InputStreamReader(resource("pupper.mixins.json"), StandardCharsets.UTF_8)) {
             var clients = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("client").asList();

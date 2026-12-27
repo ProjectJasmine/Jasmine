@@ -23,7 +23,7 @@ import java.util.Random;
 import cn.pupperclient.utils.render.SodiumItemVertexBatch;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.caffeinemc.mods.sodium.api.util.NormI8;
 import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
 import net.caffeinemc.mods.sodium.api.vertex.format.common.EntityVertex;
@@ -162,8 +162,8 @@ public final class ItemVertexChecks {
 
     private static void attributes(QuadInstance instance, int index) {
         instance.setOverlayCoords((index % 16) << 16 | (15 - index % 16));
+        instance.setColor(0x80553217 + index * 701);
         for (int vertex = 0; vertex < 4; vertex++) {
-            instance.setColor(vertex, 0x80553217 + index * 701 + vertex * 37115);
             instance.setLightCoords(vertex, ((index + vertex) % 16) << 20 | ((index * 3 + vertex) % 16) << 4);
         }
     }
